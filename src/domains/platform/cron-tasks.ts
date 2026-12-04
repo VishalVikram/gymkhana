@@ -119,6 +119,14 @@ export async function runCloudDbBackupTask(): Promise<CronJobResult> {
   });
 }
 
+export async function runSendWorkoutCardsTask(): Promise<CronJobResult> {
+  return runTask("send-workout-cards", async () => {
+    const { sendDueWorkoutCards } = await import("@/domains/fitness/workout-cards");
+    const result = await sendDueWorkoutCards();
+    return { ...result };
+  });
+}
+
 /** All tasks run by /api/cron/unified in order. */
 export const UNIFIED_CRON_TASKS = [
   runUpdateMembershipStatusTask,
@@ -127,5 +135,6 @@ export const UNIFIED_CRON_TASKS = [
   runOperatingHoursFactsTask,
   runAdminTasksAndDailyStatsTask,
   runDailyOverdueReportTask,
+  runSendWorkoutCardsTask,
   runCloudDbBackupTask,
 ] as const;

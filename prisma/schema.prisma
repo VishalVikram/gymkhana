@@ -130,6 +130,7 @@ model Gym {
   TrainerClient        TrainerClient[]
   TrainerCommission    TrainerCommission[]
   Workout              Workout[]
+  WorkoutCard          WorkoutCard[]
   ExpectedPayment      ExpectedPayment[]
   MessageLog           MessageLog[]
   ChurnPrediction      ChurnPrediction[]
@@ -565,6 +566,7 @@ model Member {
   TrainerClient        TrainerClient[]
   TrainerCommission    TrainerCommission[]
   Workout              Workout[]
+  WorkoutCard          WorkoutCard[]
   ExpectedPayment      ExpectedPayment[]
   MessageLog           MessageLog[]
   ChurnPrediction      ChurnPrediction[]
@@ -951,6 +953,35 @@ model Workout {
   @@index([date])
   @@index([gymId])
   @@index([memberId])
+}
+
+enum WorkoutCardPeriod {
+  WEEKLY
+  MONTHLY
+}
+
+/// A trainer-written workout card for one member. Sent over WhatsApp every week while it is active.
+model WorkoutCard {
+  id            String            @id @default(cuid())
+  gymId         String            @db.Uuid
+  memberId      String
+  title         String
+  period        WorkoutCardPeriod @default(WEEKLY)
+  startDate     DateTime          @db.Date
+  endDate       DateTime          @db.Date
+  /// Plain text, one line per exercise, grouped by day. Sent as written.
+  content       String
+  trainerName   String?
+  createdById   String?
+  lastSentAt    DateTime?
+  lastSendError String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  Gym           Gym               @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  Member        Member            @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, memberId])
+  @@index([gymId, endDate])
 }
 
 model WorkoutExercise {

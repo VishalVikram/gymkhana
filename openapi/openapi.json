@@ -3441,6 +3441,64 @@
         ]
       }
     },
+    "/workout-cards/{id}": {
+      "delete": {
+        "summary": "DELETE /workout-cards/{id}",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/workout-cards/{id}/send": {
+      "post": {
+        "summary": "POST /workout-cards/{id}/send",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/workout-cards": {
+      "get": {
+        "summary": "GET /workout-cards",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /workout-cards",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/workouts": {
       "get": {
         "summary": "GET /workouts",

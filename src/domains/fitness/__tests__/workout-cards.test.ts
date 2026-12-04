@@ -1,0 +1,97 @@
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+jest.mock("@/domains/communications/send-port", () => ({ getWhatsAppDirectMessaging: jest.fn() }));
+
+import {
+  cardEndDate,
+  createWorkoutCardSchema,
+  formatWorkoutCardMessage,
+  isCardDue,
+  istWeekStart,
+} from "../workout-cards";
+
+const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+describe("istWeekStart", () => {
+  it("returns Monday 00:00 IST for any day in that week", () => {
+    // Monday 2026-11-30 00:00 IST = 2026-11-29T18:30:00Z
+    const monday = "2026-11-29T18:30:00.000Z";
+    expect(istWeekStart(new Date("2026-12-04T10:00:00Z")).toISOString()).toBe(monday); // Friday
+    expect(istWeekStart(new Date("2026-11-30T01:00:00Z")).toISOString()).toBe(monday); // Monday 06:30 IST
+    expect(istWeekStart(new Date("2026-12-06T17:00:00Z")).toISOString()).toBe(monday); // Sunday 22:30 IST
+  });
+
+  it("starts a new week at Monday 00:00 IST", () => {
+    expect(istWeekStart(new Date("2026-12-06T18:30:00Z")).toISOString()).toBe("2026-12-06T18:30:00.000Z");
+  });
+});
+
+describe("cardEndDate", () => {
+  it("makes a weekly card last 7 days", () => {
+    expect(cardEndDate(d("2026-12-01"), "WEEKLY").toISOString().slice(0, 10)).toBe("2026-12-07");
+  });
+  it("makes a monthly card last until the day before the same date next month", () => {
+    expect(cardEndDate(d("2026-12-01"), "MONTHLY").toISOString().slice(0, 10)).toBe("2026-12-31");
+    expect(cardEndDate(d("2026-12-15"), "MONTHLY").toISOString().slice(0, 10)).toBe("2027-01-14");
+  });
+});
+
+describe("isCardDue", () => {
+  const now = new Date("2026-12-04T00:00:00Z"); // Friday 05:30 IST
+  const active = { startDate: d("2026-11-23"), endDate: d("2026-12-22") };
+
+  beforeAll(() => {
+    jest.useFakeTimers().setSystemTime(now);
+  });
+  afterAll(() => jest.useRealTimers());
+
+  it("is due when never sent", () => {
+    expect(isCardDue({ ...active, lastSentAt: null }, now)).toBe(true);
+  });
+  it("is not due when already sent this week", () => {
+    expect(isCardDue({ ...active, lastSentAt: new Date("2026-12-01T01:00:00Z") }, now)).toBe(false);
+  });
+  it("is due when last sent before this week's Monday", () => {
+    expect(isCardDue({ ...active, lastSentAt: new Date("2026-11-27T01:00:00Z") }, now)).toBe(true);
+  });
+  it("is not due outside its dates", () => {
+    expect(isCardDue({ startDate: d("2026-12-10"), endDate: d("2026-12-31"), lastSentAt: null }, now)).toBe(false);
+    expect(isCardDue({ startDate: d("2026-10-01"), endDate: d("2026-10-31"), lastSentAt: null }, now)).toBe(false);
+  });
+});
+
+describe("formatWorkoutCardMessage", () => {
+  it("writes a readable message with the trainer and gym name", () => {
+    const text = formatWorkoutCardMessage({
+      gymName: "Bhoomi Fitness",
+      memberName: "Ravi",
+      title: "Week 1 push and pull",
+      startDate: d("2026-12-01"),
+      endDate: d("2026-12-07"),
+      content: "Mon: Chest\nBench press 4x10",
+      trainerName: "Tilak",
+    });
+    expect(text).toContain("Hi Ravi");
+    expect(text).toContain("*Week 1 push and pull*");
+    expect(text).toContain("1 Dec to 7 Dec");
+    expect(text).toContain("Bench press 4x10");
+    expect(text).toContain("Your trainer: Tilak");
+    expect(text.endsWith("Bhoomi Fitness")).toBe(true);
+  });
+});
+
+describe("createWorkoutCardSchema", () => {
+  const valid = {
+    memberIds: ["MEM-1"],
+    title: "Week 1",
+    period: "WEEKLY",
+    startDate: "2026-12-01",
+    content: "Mon: Chest",
+  };
+  it("accepts a valid card and null trainer", () => {
+    expect(createWorkoutCardSchema.safeParse({ ...valid, trainerName: null }).success).toBe(true);
+  });
+  it("rejects an empty member list and empty content", () => {
+    expect(createWorkoutCardSchema.safeParse({ ...valid, memberIds: [] }).success).toBe(false);
+    expect(createWorkoutCardSchema.safeParse({ ...valid, content: "  " }).success).toBe(false);
+  });
+});
