@@ -659,6 +659,34 @@
         ]
       }
     },
+    "/biometric": {
+      "get": {
+        "summary": "GET /biometric",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /biometric",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/campaigns/{id}/send": {
       "post": {
         "summary": "POST /campaigns/{id}/send",
@@ -2500,6 +2528,21 @@
     "/predictions/refresh": {
       "post": {
         "summary": "POST /predictions/refresh",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/pt-attendance": {
+      "get": {
+        "summary": "GET /pt-attendance",
         "responses": {
           "200": {
             "description": "OK"

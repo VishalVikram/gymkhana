@@ -14,6 +14,7 @@ import {
   Dumbbell,
   Trophy,
   ClipboardCheck,
+  UserCheck,
   Fingerprint,
   BarChart3,
   AlertCircle,
@@ -181,6 +182,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           title: "Attendance",
           url: "/dashboard/attendance",
           icon: ClipboardCheck,
+        },
+        {
+          title: "PT attendance",
+          url: "/dashboard/attendance/pt",
+          icon: UserCheck,
         },
         {
           title: "Biometric door",
