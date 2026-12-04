@@ -91,6 +91,7 @@ export async function createPtEnrollment(
             notes: `Personal training: ${plan.name}`,
             reference: input.reference ?? null,
             recordOnly: true,
+            skipDuplicateCheck: true,
             isPersonalTrainer: true,
           },
           { tx },

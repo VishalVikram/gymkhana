@@ -379,7 +379,7 @@ export function RenewalsChasePanel() {
               <p className="text-xs text-muted-foreground mb-3">
                 {aiEnabled
                   ? `Top ${plan.inference?.llmAssessedCount ?? 0} rows assessed with AI SDK generateObject; others use rules only.`
-                  : "Rules-only mode — add FITNESS360_AI_API_KEY or ANTHROPIC_API_KEY to .env.local."}
+                  : "Ranked by renewal rules. AI ranking is switched off."}
                 {plan.calibration && plan.calibration.sampleSize >= 5
                   ? ` Gym recovery ${Math.round(plan.calibration.recoveryRate * 100)}% (n=${plan.calibration.sampleSize}).`
                   : ""}

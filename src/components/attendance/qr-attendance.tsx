@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { formatDate } from '@/lib/utils';
 import { createLogger } from "@/lib/logger";
 import { Button } from "@/components/ui/button";
@@ -88,15 +89,10 @@ export function QRAttendance({ memberId, memberName }: QRAttendanceProps) {
                 <p className="text-sm text-muted-foreground">Scan this QR code to check in</p>
               </div>
               
-              {/* In a real implementation, you would use a QR code library like qrcode.react */}
-              <div className="bg-background p-4 rounded flex items-center justify-center min-h-[200px] border border-border">
-                <div className="text-center">
-                  <div className="text-6xl mb-2">📱</div>
-                  <p className="text-sm text-muted-foreground">QR Code would appear here</p>
-                  <p className="text-xs text-muted-foreground mt-2">Use a QR code library in production</p>
-                </div>
+              <div className="flex items-center justify-center rounded border border-border bg-white p-4">
+                <QRCodeSVG value={qrData} size={220} />
               </div>
-              
+
               <div className="mt-4 text-xs text-muted-foreground break-all">
                 <strong>QR Data:</strong> {qrData}
               </div>

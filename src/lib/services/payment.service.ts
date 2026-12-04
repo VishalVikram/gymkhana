@@ -40,6 +40,8 @@ export interface CreatePaymentInput {
   notes?: string;
   /** Persist payment only (no membership renewal / extension). */
   recordOnly?: boolean;
+  /** Skip the same-amount duplicate guard, for a second, different payment taken on the same visit (e.g. PT next to the gym plan). */
+  skipDuplicateCheck?: boolean;
   reference?: string | null;
   status?: PaymentStatus;
   packageDuration?: string | null;
@@ -121,6 +123,7 @@ export async function createPayment(
     userId,
     notes,
     recordOnly = false,
+    skipDuplicateCheck = false,
     reference,
     status: statusInput,
     packageDuration,
@@ -153,13 +156,9 @@ export async function createPayment(
       throw new Error("Gym mismatch for member payment");
     }
 
-    const duplicateCheck = await checkDuplicatePayment(
-      memberId,
-      gymId,
-      amount,
-      paymentDate,
-      db
-    );
+    const duplicateCheck = skipDuplicateCheck
+      ? { isDuplicate: false as const, existingPayment: undefined }
+      : await checkDuplicatePayment(memberId, gymId, amount, paymentDate, db);
     if (duplicateCheck.isDuplicate && duplicateCheck.existingPayment) {
       logger.warn(
         `[PAYMENT] Duplicate detected for member ${memberId}, amount ₹${amount}, date ${paymentDate.toISOString()}`

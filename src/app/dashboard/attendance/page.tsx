@@ -29,11 +29,12 @@ interface Attendance {
   checkIn: string;
   checkOut: string | null;
   method: string;
-  member: {
+  /** The API sends the member as `Member`. */
+  Member?: {
     id: string;
     name: string;
     phone: string;
-  };
+  } | null;
 }
 
 export default function AttendancePage() {
@@ -217,8 +218,8 @@ export default function AttendancePage() {
                     <div key={attendance.id} className="rounded-lg border border-border bg-card p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-foreground">{attendance.member.name}</div>
-                          <div className="text-xs text-muted-foreground">{attendance.member.phone}</div>
+                          <div className="text-sm font-medium text-foreground">{attendance.Member?.name ?? "Unknown member"}</div>
+                          <div className="text-xs text-muted-foreground">{attendance.Member?.phone ?? ""}</div>
                         </div>
                         <div className="text-right text-xs">
                           <div className="font-semibold text-green-600 dark:text-green-400">

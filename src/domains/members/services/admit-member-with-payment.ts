@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { MemberStatus } from "@prisma/client";
+import { MemberStatus, PlanType } from "@prisma/client";
 import { getNextMemberId } from "@/lib/member-protection";
 import { logAction } from "@/lib/audit-logger";
 import { createPayment } from "@/lib/services/payment.service";
@@ -14,11 +14,14 @@ import { createMemberSchema } from "@/lib/validators";
 import type { z } from "zod";
 import { markLeadConvertedByPhone } from "@/domains/leads/service";
 import { getChargePolicy } from "@/lib/gym-settings/charge-policy";
+import { ptEndDate } from "@/domains/attendance/pt-enrollments";
 import { memberApiDetailInclude, type MemberApiDetailDTO } from "../types";
 
 export type AdmitMemberInput = z.infer<typeof createMemberSchema> & {
   admissionFee?: number | string;
   personalTrainingFee?: number | string;
+  /** Optional PT add-on plan. Recorded apart from the gym membership. */
+  ptPlanId?: string;
 };
 
 export type AdmitMemberContext = {
@@ -50,6 +53,7 @@ export async function admitMemberWithPayment(
     specialOccasion,
     admissionFee,
     personalTrainingFee,
+    ptPlanId,
   } = input;
 
   const existingMember = await prisma.member.findFirst({
@@ -67,8 +71,19 @@ export async function admitMemberWithPayment(
   const admissionAmount = parseFloat(
     String(admissionFee ?? (admissionFee === undefined ? policy.admissionFee : 0))
   );
-  const ptAmount = parseFloat(String(personalTrainingFee || "0"));
+  const ptPlan = ptPlanId
+    ? await prisma.plan.findFirst({
+        where: { id: ptPlanId, gymId: ctx.gymId, planType: PlanType.PT, isActive: true },
+      })
+    : null;
+  if (ptPlanId && !ptPlan) {
+    throw new AdmitMemberError("Personal training plan not found", "VALIDATION");
+  }
+  const ptAmount = parseFloat(String(personalTrainingFee || (ptPlan ? Number(ptPlan.price) : "0")));
+  // With a PT plan, the gym membership payment holds only the gym plan and admission fee.
+  // PT is recorded as its own payment so it never inflates the gym membership amount.
   const totalPaymentAmount = planAmount + admissionAmount + ptAmount;
+  const gymPaymentAmount = ptPlan ? planAmount + admissionAmount : totalPaymentAmount;
 
   if (!paymentMethod) {
     throw new AdmitMemberError("Payment method is required for new admissions", "VALIDATION");
@@ -99,15 +114,15 @@ export async function admitMemberWithPayment(
 
   const paymentNotes: string[] = [];
   if (packageDuration) paymentNotes.push(`Package: ${packageDuration}`);
-  if (isPersonalTrainer) paymentNotes.push("Personal Trainer (PT)");
+  if (isPersonalTrainer && !ptPlan) paymentNotes.push("Personal Trainer (PT)");
   if (friendsFamilyDiscount) paymentNotes.push("Friends & Family Discount");
   if (monthlyRate) paymentNotes.push(`Monthly Rate: ₹${monthlyRate}`);
   if (studentOrGymfloPlan) paymentNotes.push("Student / Fitness360 Plan (2 people)");
   if (specialOccasion) paymentNotes.push(`Special Offer: ${specialOccasion}`);
   if (admissionAmount > 0) paymentNotes.push(`Admission Fee: ₹${admissionAmount}`);
-  if (ptAmount > 0) paymentNotes.push(`PT Fee: ₹${ptAmount}`);
-  if (admissionAmount > 0 || ptAmount > 0) {
-    paymentNotes.push(`Plan Amount: ₹${planAmount}, Total: ₹${totalPaymentAmount}`);
+  if (ptAmount > 0 && !ptPlan) paymentNotes.push(`PT Fee: ₹${ptAmount}`);
+  if (admissionAmount > 0 || (ptAmount > 0 && !ptPlan)) {
+    paymentNotes.push(`Plan Amount: ₹${planAmount}, Total: ₹${gymPaymentAmount}`);
   }
 
   const member = await prisma.$transaction(async (tx) => {
@@ -131,7 +146,7 @@ export async function admitMemberWithPayment(
       {
         memberId: newMember.id,
         gymId: ctx.gymId,
-        amount: totalPaymentAmount,
+        amount: gymPaymentAmount,
         paymentMethod,
         paymentDate: start,
         planId: resolvedPlanId,
@@ -140,7 +155,7 @@ export async function admitMemberWithPayment(
         notes: paymentNotes.length > 0 ? paymentNotes.join("; ") : undefined,
         reference: paymentReference || null,
         packageDuration: packageDuration || null,
-        isPersonalTrainer: isPersonalTrainer || false,
+        isPersonalTrainer: ptPlan ? false : isPersonalTrainer || false,
         friendsFamilyDiscount: friendsFamilyDiscount || false,
         monthlyRate: monthlyRate ? parseFloat(monthlyRate.toString()) : null,
         studentGymfloPlan: studentOrGymfloPlan || false,
@@ -149,8 +164,41 @@ export async function admitMemberWithPayment(
       { tx }
     );
 
+
+    if (ptPlan) {
+      const ptPayment = await createPayment(
+        {
+          memberId: newMember.id,
+          gymId: ctx.gymId,
+          amount: ptAmount,
+          paymentMethod,
+          paymentDate: start,
+          planId: ptPlan.id,
+          userId: ctx.userId,
+          notes: `Personal training: ${ptPlan.name}`,
+          reference: paymentReference || null,
+          recordOnly: true,
+          skipDuplicateCheck: true,
+          isPersonalTrainer: true,
+        },
+        { tx }
+      );
+      await tx.ptEnrollment.create({
+        data: {
+          gymId: ctx.gymId,
+          memberId: newMember.id,
+          planId: ptPlan.id,
+          startDate: start,
+          endDate: ptEndDate(start, ptPlan.durationDays),
+          amount: ptAmount,
+          paymentId: ptPayment.payment.id,
+          createdById: ctx.userId,
+        },
+      });
+    }
+
     return newMember;
-  });
+  }, { timeout: 30000, maxWait: 10000 });
 
   const memberWithMembership = await prisma.member.findUnique({
     where: { id: member.id },
