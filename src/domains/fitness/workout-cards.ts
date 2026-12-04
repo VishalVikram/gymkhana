@@ -3,7 +3,7 @@
  * sends it over WhatsApp every week while the card is active. Staff can also send it by hand.
  */
 import { z } from "zod";
-import { WorkoutCardFrequency, WorkoutCardPeriod } from "@prisma/client";
+import { MemberStatus, WorkoutCardFrequency, WorkoutCardPeriod } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { todayIST } from "@/lib/date-only";
 import { getWhatsAppDirectMessaging } from "@/domains/communications/send-port";
@@ -174,10 +174,17 @@ export async function deleteWorkoutCard(gymId: string, id: string): Promise<bool
 export type SendCardResult = { ok: true } | { ok: false; error: string };
 
 /** Send one card to its member now and record the outcome on the card. */
+/**
+ * "today" sends only today's day of the card, "full" sends the whole card (the week or month).
+ * Without a mode, the card's own setting decides.
+ */
+export type SendMode = "today" | "full";
+
 export async function sendWorkoutCard(
   gymId: string,
   id: string,
   now: Date = new Date(),
+  mode?: SendMode,
 ): Promise<SendCardResult> {
   const card = await prisma.workoutCard.findFirst({
     where: { id, gymId },
@@ -188,13 +195,14 @@ export async function sendWorkoutCard(
   });
   if (!card || card.Member.deletedAt) return { ok: false, error: "Card not found" };
 
+  const sendToday = mode ? mode === "today" : card.frequency === WorkoutCardFrequency.DAILY;
   const message = formatWorkoutCardMessage({
     gymName: card.Gym.name,
     memberName: card.Member.name,
     title: card.title,
     startDate: card.startDate,
     endDate: card.endDate,
-    content: card.frequency === WorkoutCardFrequency.DAILY ? todaysSection(card.content, now) : card.content,
+    content: sendToday ? todaysSection(card.content, now) : card.content,
     trainerName: card.trainerName,
   });
 
@@ -235,4 +243,75 @@ export async function sendDueWorkoutCards(now: Date = new Date()): Promise<{ sen
     else failed++;
   }
   return { sent, failed };
+}
+
+export type CardState = "OK" | "NOT_UPDATED" | "NOT_SENT" | "NO_CARD";
+
+export type MemberCardSummary = {
+  memberId: string;
+  name: string;
+  phone: string;
+  /** Last day covered by any card for this member. */
+  updatedTill: string | null;
+  lastSentAt: string | null;
+  cardCount: number;
+  state: CardState;
+};
+
+/** Order for the list: members who need attention first. */
+const STATE_ORDER: Record<CardState, number> = { NO_CARD: 0, NOT_UPDATED: 1, NOT_SENT: 2, OK: 3 };
+
+/**
+ * Per member: how far their workout card is updated, and whether it needs attention.
+ *  NO_CARD      never had a card
+ *  NOT_UPDATED  no card covers today and none is coming up
+ *  NOT_SENT     a card covers today but has not gone out in its current day or week
+ */
+export function summarizeMemberCards(
+  member: { id: string; name: string; phone: string },
+  cards: { startDate: Date; endDate: Date; lastSentAt: Date | null; frequency: WorkoutCardFrequency }[],
+  now: Date,
+): MemberCardSummary {
+  const today = todayIST().getTime();
+  const covering = cards.filter((c) => c.startDate.getTime() <= today && c.endDate.getTime() >= today);
+  const upcoming = cards.some((c) => c.startDate.getTime() > today);
+  const latestEnd = cards.reduce<Date | null>((a, c) => (!a || c.endDate > a ? c.endDate : a), null);
+  const lastSent = cards.reduce<Date | null>((a, c) => (c.lastSentAt && (!a || c.lastSentAt > a) ? c.lastSentAt : a), null);
+
+  let state: CardState = "OK";
+  if (cards.length === 0) state = "NO_CARD";
+  else if (covering.length === 0 && !upcoming) state = "NOT_UPDATED";
+  else if (covering.length > 0 && covering.some((c) => isCardDue(c, now))) state = "NOT_SENT";
+
+  return {
+    memberId: member.id,
+    name: member.name,
+    phone: member.phone,
+    updatedTill: latestEnd ? latestEnd.toISOString().slice(0, 10) : null,
+    lastSentAt: lastSent ? lastSent.toISOString() : null,
+    cardCount: cards.length,
+    state,
+  };
+}
+
+export async function getWorkoutCardSummary(gymId: string, now: Date = new Date()): Promise<MemberCardSummary[]> {
+  const members = await prisma.member.findMany({
+    where: { gymId, deletedAt: null, status: MemberStatus.ACTIVE },
+    select: { id: true, name: true, phone: true },
+    orderBy: { name: "asc" },
+  });
+  if (members.length === 0) return [];
+  const cards = await prisma.workoutCard.findMany({
+    where: { gymId, memberId: { in: members.map((m) => m.id) } },
+    select: { memberId: true, startDate: true, endDate: true, lastSentAt: true, frequency: true },
+  });
+  const byMember = new Map<string, typeof cards>();
+  for (const c of cards) {
+    const list = byMember.get(c.memberId) ?? [];
+    list.push(c);
+    byMember.set(c.memberId, list);
+  }
+  return members
+    .map((m) => summarizeMemberCards(m, byMember.get(m.id) ?? [], now))
+    .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.name.localeCompare(b.name));
 }
