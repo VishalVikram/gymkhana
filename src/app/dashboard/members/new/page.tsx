@@ -58,7 +58,7 @@ function NewMemberForm() {
     studentOrGymfloPlan: false,
     specialOccasion: "",
     // Admission fee: replaced by the gym's Settings value once loaded
-    admissionFee: "800",
+    admissionFee: "0",
     personalTrainingFee: "0",
   });
 
@@ -108,7 +108,7 @@ function NewMemberForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, ptPlanId: ptPlanId || undefined }),
       });
 
       if (response.ok) {
@@ -120,23 +120,6 @@ function NewMemberForm() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status: "CONVERTED", convertedMemberId: created.id }),
           }).catch(() => {});
-        }
-        if (ptPlanId) {
-          // The PT fee is already part of the admission payment, so only the PT period is recorded here.
-          const pt = await fetch("/api/pt-enrollments", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              memberId: created.id,
-              planId: ptPlanId,
-              startDate: formData.startDate,
-              amount: parseFloat(formData.personalTrainingFee) || undefined,
-              recordPayment: false,
-            }),
-          }).catch(() => null);
-          if (!pt || !pt.ok) {
-            alert("Member added, but the personal training plan could not be saved. Add it again from the member page.");
-          }
         }
         triggerMemberUpdate();
         router.push(`/dashboard/members/${created.id}`);
@@ -374,7 +357,7 @@ function NewMemberForm() {
                 className="w-full px-4 py-3 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-primary transition-all duration-200 bg-background font-medium"
                 placeholder="800"
               />
-              <p className="text-xs text-muted-foreground mt-1">Default: ₹800 (from March 10, 2026)</p>
+              <p className="text-xs text-muted-foreground mt-1">Filled in from the admission fee in Settings. You can change it for this member.</p>
             </div>
 
             <div>
@@ -391,7 +374,7 @@ function NewMemberForm() {
                 placeholder="0"
                 disabled={!formData.isPersonalTrainer}
               />
-              <p className="text-xs text-muted-foreground mt-1">Default: ₹2,000 (when PT is selected)</p>
+              <p className="text-xs text-muted-foreground mt-1">Filled in from the PT plan you choose above.</p>
             </div>
 
             <div className="md:col-span-2">

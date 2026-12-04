@@ -21,6 +21,7 @@ export async function admitMemberHandler(
         ...validated,
         admissionFee: body.admissionFee as number | string | undefined,
         personalTrainingFee: body.personalTrainingFee as number | string | undefined,
+        ptPlanId: typeof body.ptPlanId === "string" && body.ptPlanId ? body.ptPlanId : undefined,
       },
       { gymId, userId }
     );
