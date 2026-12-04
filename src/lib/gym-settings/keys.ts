@@ -28,5 +28,10 @@ export function chargeDiscountPresetsKey(gymId: string) {
   return `charge_discount_presets:${gymId}`;
 }
 
+/** Hours a member may stay after their first entry of the day. 0 turns the rule off. */
+export function accessWindowHoursKey(gymId: string) {
+  return `access_window_hours:${gymId}`;
+}
+
 export const DEFAULT_MEMBER_PREFIX = "MEM-";
 export const DEFAULT_BILL_PREFIX = "GK-";

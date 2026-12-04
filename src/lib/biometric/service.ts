@@ -2,6 +2,8 @@ import { AttendanceMethod, MemberStatus, type BiometricDevice } from "@prisma/cl
 import { prisma } from "@/lib/prisma";
 import { toDateOnlyIST, todayIST } from "@/lib/date-only";
 import { createLogger } from "@/lib/logger";
+import { isInsideAccessWindow } from "@/domains/attendance/access-window";
+import { getAccessWindowHours } from "@/domains/attendance/access-window-settings";
 import {
   cmdAddUser,
   cmdDeleteUser,
@@ -15,8 +17,11 @@ import {
 const logger = createLogger("biometric");
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
-/** How often a polling device triggers a membership → door-access re-check. */
-export const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+/**
+ * How often a polling device triggers a membership → door-access re-check.
+ * One minute keeps the daily access window accurate to about a minute.
+ */
+export const SYNC_INTERVAL_MS = 60 * 1000;
 /** Commands handed to a device per poll (devices choke on very large batches). */
 const COMMANDS_PER_POLL = 20;
 
@@ -151,6 +156,29 @@ async function grantCommands(biometricUserId: string, pin: number, name: string)
   ];
 }
 
+/**
+ * Members whose daily access window (hours after their first entry today) has ended.
+ * Their door access is removed until the next IST day.
+ */
+export async function membersWithEndedWindow(
+  gymId: string,
+  memberIds: string[],
+  hours: number,
+  now: Date = new Date(),
+): Promise<Set<string>> {
+  if (hours <= 0 || memberIds.length === 0) return new Set();
+  const firsts = await prisma.attendance.groupBy({
+    by: ["memberId"],
+    where: { gymId, memberId: { in: memberIds }, checkIn: { gte: istDayStart(now) } },
+    _min: { checkIn: true },
+  });
+  return new Set(
+    firsts
+      .filter((f) => f._min.checkIn && !isInsideAccessWindow(f._min.checkIn, now, hours))
+      .map((f) => f.memberId),
+  );
+}
+
 export type AccessDecision = { allowed: boolean; validUntil: Date | null };
 
 /** Door access follows the membership: allowed through the last membership end date (IST). */
@@ -203,19 +231,26 @@ export async function syncGymAccess(gymId: string): Promise<SyncSummary> {
   });
   const endByMember = new Map(ends.map((e) => [e.memberId, e._max.endDate]));
   const today = todayIST();
+  const windowEnded = await membersWithEndedWindow(
+    gymId,
+    users.map((u) => u.Member.id),
+    await getAccessWindowHours(gymId),
+  );
 
   let granted = 0;
   let revoked = 0;
   for (const u of users) {
     const d = decideAccess(u.Member, endByMember.get(u.Member.id) ?? null, today);
+    // Membership decides first; the daily window can only remove access, never add it.
+    const allowed = d.allowed && !windowEnded.has(u.Member.id);
     const validChanged = (u.validUntil?.getTime() ?? null) !== (d.validUntil?.getTime() ?? null);
-    if (d.allowed === u.accessGranted) {
+    if (allowed === u.accessGranted) {
       if (validChanged) {
         await prisma.biometricUser.update({ where: { id: u.id }, data: { validUntil: d.validUntil } });
       }
       continue;
     }
-    const commands = d.allowed
+    const commands = allowed
       ? await grantCommands(u.id, u.pin, u.Member.name)
       : [cmdDeleteUser(u.pin)];
     await prisma.$transaction([
@@ -224,10 +259,10 @@ export async function syncGymAccess(gymId: string): Promise<SyncSummary> {
       }),
       prisma.biometricUser.update({
         where: { id: u.id },
-        data: { accessGranted: d.allowed, validUntil: d.validUntil },
+        data: { accessGranted: allowed, validUntil: d.validUntil },
       }),
     ]);
-    if (d.allowed) granted++;
+    if (allowed) granted++;
     else revoked++;
   }
   await prisma.biometricDevice.updateMany({ where: { gymId }, data: { lastSyncAt: new Date() } });
