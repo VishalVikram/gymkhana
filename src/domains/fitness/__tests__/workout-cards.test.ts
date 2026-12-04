@@ -7,6 +7,7 @@ import {
   formatWorkoutCardMessage,
   isCardDue,
   istWeekStart,
+  summarizeMemberCards,
   todaysSection,
 } from "../workout-cards";
 
@@ -119,5 +120,40 @@ describe("daily cards", () => {
   });
   it("falls back to the whole card when no day matches", () => {
     expect(todaysSection("Full body\nSquat", now)).toBe("Full body\nSquat");
+  });
+});
+
+describe("summarizeMemberCards", () => {
+  const now = new Date("2026-12-04T00:00:00Z"); // Friday 05:30 IST
+  const member = { id: "M1", name: "Ravi", phone: "9999999999" };
+  beforeAll(() => {
+    jest.useFakeTimers().setSystemTime(now);
+  });
+  afterAll(() => jest.useRealTimers());
+  const card = (start: string, end: string, lastSentAt: string | null, frequency: "DAILY" | "WEEKLY" = "WEEKLY") => ({
+    startDate: d(start),
+    endDate: d(end),
+    lastSentAt: lastSentAt ? new Date(lastSentAt) : null,
+    frequency,
+  });
+
+  it("flags a member who never had a card", () => {
+    expect(summarizeMemberCards(member, [], now).state).toBe("NO_CARD");
+  });
+  it("flags NOT_UPDATED when the last card ended and nothing is coming", () => {
+    const s = summarizeMemberCards(member, [card("2026-11-01", "2026-11-30", "2026-11-23T01:00:00Z")], now);
+    expect(s.state).toBe("NOT_UPDATED");
+    expect(s.updatedTill).toBe("2026-11-30");
+  });
+  it("is OK when a card starts later", () => {
+    expect(summarizeMemberCards(member, [card("2026-12-10", "2026-12-16", null)], now).state).toBe("OK");
+  });
+  it("flags NOT_SENT when an active card was not sent this week", () => {
+    expect(summarizeMemberCards(member, [card("2026-11-23", "2026-12-22", "2026-11-27T01:00:00Z")], now).state).toBe("NOT_SENT");
+  });
+  it("is OK when an active card was sent this week", () => {
+    const s = summarizeMemberCards(member, [card("2026-11-23", "2026-12-22", "2026-12-01T01:00:00Z")], now);
+    expect(s.state).toBe("OK");
+    expect(s.updatedTill).toBe("2026-12-22");
   });
 });

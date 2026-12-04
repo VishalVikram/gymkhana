@@ -6,11 +6,11 @@ import { ApiErrors } from "@/lib/api-handler";
 import { successResponse } from "@/lib/api-response";
 import { requirePermission, PermissionError } from "@/lib/permissions";
 import { requireApiGymId } from "@/lib/api/gym-context";
-import { sendWorkoutCard } from "@/domains/fitness/workout-cards";
+import { sendWorkoutCard, type SendMode } from "@/domains/fitness/workout-cards";
 
 const logger = createLogger("api-workout-cards-send");
 
-/** Send this card to the member on WhatsApp now. */
+/** Send this card to the member on WhatsApp now. Body {mode: "today" | "full"} is optional. */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -29,7 +29,10 @@ export async function POST(
     const gymId = await requireApiGymId(session, request);
     if (gymId instanceof NextResponse) return gymId;
     const { id } = await params;
-    const result = await sendWorkoutCard(gymId, id);
+    const body = await request.json().catch(() => null);
+    const mode: SendMode | undefined =
+      body?.mode === "today" || body?.mode === "full" ? body.mode : undefined;
+    const result = await sendWorkoutCard(gymId, id, new Date(), mode);
     if (!result.ok) {
       return result.error === "Card not found"
         ? ApiErrors.notFound("Workout card")

@@ -3514,6 +3514,21 @@
         ]
       }
     },
+    "/workout-cards/summary": {
+      "get": {
+        "summary": "GET /workout-cards/summary",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/workouts": {
       "get": {
         "summary": "GET /workouts",

@@ -3,7 +3,7 @@
 Auto-generated route inventory (`npm run audit:api-routes`). Regenerate after API changes.
 
 **Generated:** 2026-12-04  
-**Routes:** 175 · **Migrated:** 146 · **Partial:** 29 · **Direct Prisma:** 0
+**Routes:** 176 · **Migrated:** 147 · **Partial:** 29 · **Direct Prisma:** 0
 
 Regenerate: `npm run audit:api-routes`
 
@@ -183,6 +183,7 @@ Regenerate: `npm run audit:api-routes`
 | `/api/workout-cards` | platform | no | yes | migrated |
 | `/api/workout-cards/[id]` | platform | no | yes | migrated |
 | `/api/workout-cards/[id]/send` | platform | no | yes | migrated |
+| `/api/workout-cards/summary` | platform | no | yes | migrated |
 | `/api/workouts` | workouts | no | yes | migrated |
 
 ## M0.3 priority (next 15)
