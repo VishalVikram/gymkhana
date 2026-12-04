@@ -4,9 +4,14 @@ import {
   MemberStatus,
   type Attendance,
 } from "@prisma/client";
-import { todayIST, toDateOnlyIST } from "@/lib/date-only";
+import { toDateOnlyIST } from "@/lib/date-only";
 import { signQRData, verifyQRData } from "@/lib/qr-signing";
-import { accessWindowEndedMessage, isInsideAccessWindow } from "../access-window";
+import {
+  accessWindowEndedMessage,
+  alreadyCheckedOutMessage,
+  isInsideAccessWindow,
+  istDayStart,
+} from "../access-window";
 import { getAccessWindowHours, getFirstEntryToday } from "../access-window-settings";
 import type {
   IAttendanceQrService,
@@ -86,13 +91,13 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
       );
     }
 
-    const today = todayIST();
+    const dayStart = istDayStart(new Date());
 
     const existingAttendance = await prisma.attendance.findFirst({
       where: {
         memberId,
         gymId,
-        checkIn: { gte: today },
+        checkIn: { gte: dayStart },
         checkOut: null,
       },
     });
@@ -108,6 +113,15 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
         include: memberSelect,
       });
       return toAttendanceDTO(updated);
+    }
+
+    // One visit per day: once a member has checked out, they are not let in again until tomorrow.
+    const checkedOutToday = await prisma.attendance.findFirst({
+      where: { memberId, gymId, checkIn: { gte: dayStart }, checkOut: { not: null } },
+      select: { id: true },
+    });
+    if (checkedOutToday) {
+      throw new Error(alreadyCheckedOutMessage());
     }
 
     const created = await prisma.attendance.create({
@@ -287,7 +301,7 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
       );
     }
 
-    const today = todayIST();
+    const dayStart = istDayStart(new Date());
     const memberSelect = {
       Member: { select: { id: true, name: true, phone: true } },
     } as const;
@@ -296,7 +310,7 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
       where: {
         memberId,
         gymId,
-        checkIn: { gte: today },
+        checkIn: { gte: dayStart },
         checkOut: null,
       },
     });
@@ -315,6 +329,15 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
     const firstEntryToday = await getFirstEntryToday(gymId, memberId);
     if (firstEntryToday && !isInsideAccessWindow(firstEntryToday, new Date(), windowHours)) {
       throw new Error(accessWindowEndedMessage(firstEntryToday, windowHours));
+    }
+
+    // One visit per day: once a member has checked out, they are not let in again until tomorrow.
+    const checkedOutToday = await prisma.attendance.findFirst({
+      where: { memberId, gymId, checkIn: { gte: dayStart }, checkOut: { not: null } },
+      select: { id: true },
+    });
+    if (checkedOutToday) {
+      throw new Error(alreadyCheckedOutMessage());
     }
 
     const created = await prisma.attendance.create({

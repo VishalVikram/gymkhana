@@ -40,7 +40,7 @@ export async function recordAttendanceHandler(
     if (message.includes("not found")) {
       return NextResponse.json({ error: message }, { status: 404 });
     }
-    if (message.includes("Only ACTIVE")) {
+    if (message.includes("Only ACTIVE") || message.includes("Already checked out")) {
       return NextResponse.json({ error: message }, { status: 403 });
     }
     return NextResponse.json({ error: message }, { status: 400 });

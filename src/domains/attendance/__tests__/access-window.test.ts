@@ -50,3 +50,10 @@ describe("access window", () => {
     expect(accessWindowEndedMessage(sixThirtyIst)).toContain("tomorrow");
   });
 });
+
+describe("alreadyCheckedOutMessage", () => {
+  it("tells the member entry opens tomorrow", () => {
+    const { alreadyCheckedOutMessage } = require("../access-window");
+    expect(alreadyCheckedOutMessage()).toContain("Entry opens again tomorrow");
+  });
+});
