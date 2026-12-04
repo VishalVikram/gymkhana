@@ -659,6 +659,34 @@
         ]
       }
     },
+    "/biometric": {
+      "get": {
+        "summary": "GET /biometric",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /biometric",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/campaigns/{id}/send": {
       "post": {
         "summary": "POST /campaigns/{id}/send",
@@ -2512,6 +2540,36 @@
         ]
       }
     },
+    "/pt-attendance": {
+      "get": {
+        "summary": "GET /pt-attendance",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/pt-enrollments": {
+      "post": {
+        "summary": "POST /pt-enrollments",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/public/book-trial": {
       "get": {
         "summary": "GET /public/book-trial",
@@ -3386,6 +3444,64 @@
       },
       "post": {
         "summary": "POST /whatsapp/templates",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/workout-cards/{id}": {
+      "delete": {
+        "summary": "DELETE /workout-cards/{id}",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/workout-cards/{id}/send": {
+      "post": {
+        "summary": "POST /workout-cards/{id}/send",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/workout-cards": {
+      "get": {
+        "summary": "GET /workout-cards",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /workout-cards",
         "responses": {
           "200": {
             "description": "OK"

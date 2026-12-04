@@ -17,6 +17,8 @@ import { MemberInsightsPanel } from "@/components/members/MemberInsightsPanel";
 import { MemberEngagementTimeline } from "@/components/members/MemberEngagementTimeline";
 import { MemberDetailTabs } from "@/components/members/MemberDetailTabs";
 import { MemberPhotoCard } from "@/components/members/MemberPhotoCard";
+import { MemberPtCard } from "@/components/members/MemberPtCard";
+import { MemberWorkoutSheet } from "@/components/members/MemberWorkoutSheet";
 
 const logger = createLogger("dashboard-members");
 
@@ -326,6 +328,9 @@ export default function MemberDetailPage() {
         photo={member.photo}
         onPhotoChange={() => void fetchMember()}
       />
+
+      <MemberPtCard memberId={memberId} />
+      <MemberWorkoutSheet memberId={memberId} />
 
       {member && (
         <MemberDetailTabs

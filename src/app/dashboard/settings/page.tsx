@@ -198,7 +198,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/plans?all=true");
       if (res.ok) {
         const data = await res.json();
-        setPlans(data);
+        setPlans((data as Plan[]).filter((p) => p.isActive !== false));
       }
     } catch {
       setPlans([]);
@@ -258,7 +258,7 @@ export default function SettingsPage() {
   };
 
   const deletePlan = async (id: string) => {
-    if (!confirm("Deactivate this plan? It will no longer appear in member forms.")) return;
+    if (!confirm("Delete this plan? It will disappear from the plan list and member forms. Existing memberships keep it.")) return;
     enqueueAction(`delete-plan:${id}`, async () => {
       setDeletingPlanId(id);
       try {

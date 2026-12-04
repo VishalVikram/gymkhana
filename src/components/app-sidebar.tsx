@@ -14,6 +14,7 @@ import {
   Dumbbell,
   Trophy,
   ClipboardCheck,
+  UserCheck,
   Fingerprint,
   BarChart3,
   AlertCircle,
@@ -26,6 +27,7 @@ import {
   ListTodo,
   History,
   Megaphone,
+  ClipboardList,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -183,6 +185,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           icon: ClipboardCheck,
         },
         {
+          title: "PT attendance",
+          url: "/dashboard/attendance/pt",
+          icon: UserCheck,
+        },
+        {
           title: "Biometric door",
           url: "/dashboard/attendance/door",
           icon: Fingerprint,
@@ -191,6 +198,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           title: "Workouts",
           url: "/dashboard/workouts",
           icon: Dumbbell,
+        },
+        {
+          title: "Workout cards",
+          url: "/dashboard/workouts/cards",
+          icon: ClipboardList,
         },
         {
           title: "Challenges",

@@ -2,8 +2,8 @@
 
 Auto-generated route inventory (`npm run audit:api-routes`). Regenerate after API changes.
 
-**Generated:** 2026-07-13  
-**Routes:** 169 · **Migrated:** 140 · **Partial:** 29 · **Direct Prisma:** 0
+**Generated:** 2026-12-04  
+**Routes:** 175 · **Migrated:** 146 · **Partial:** 29 · **Direct Prisma:** 0
 
 Regenerate: `npm run audit:api-routes`
 
@@ -45,6 +45,7 @@ Regenerate: `npm run audit:api-routes`
 | `/api/bills/[id]/pdf` | billing | yes | yes | partial |
 | `/api/bills/[id]/refund` | billing | no | yes | migrated |
 | `/api/bills/templates` | billing | no | yes | migrated |
+| `/api/biometric` | platform | no | yes | migrated |
 | `/api/campaigns` | platform | yes | yes | partial |
 | `/api/campaigns/[id]/send` | platform | no | yes | migrated |
 | `/api/campaigns/probe` | platform | no | yes | migrated |
@@ -135,6 +136,8 @@ Regenerate: `npm run audit:api-routes`
 | `/api/plans` | memberships | yes | yes | partial |
 | `/api/plans/[id]` | memberships | no | yes | migrated |
 | `/api/predictions/refresh` | platform | no | yes | migrated |
+| `/api/pt-attendance` | platform | no | yes | migrated |
+| `/api/pt-enrollments` | platform | no | yes | migrated |
 | `/api/public/book-trial` | platform | yes | yes | partial |
 | `/api/public/member-pay` | platform | no | yes | migrated |
 | `/api/reminders` | communications | no | yes | migrated |
@@ -177,6 +180,9 @@ Regenerate: `npm run audit:api-routes`
 | `/api/whatsapp/status` | communications | no | yes | migrated |
 | `/api/whatsapp/templates` | communications | no | yes | migrated |
 | `/api/whatsapp/templates/[id]` | communications | no | yes | migrated |
+| `/api/workout-cards` | platform | no | yes | migrated |
+| `/api/workout-cards/[id]` | platform | no | yes | migrated |
+| `/api/workout-cards/[id]/send` | platform | no | yes | migrated |
 | `/api/workouts` | workouts | no | yes | migrated |
 
 ## M0.3 priority (next 15)

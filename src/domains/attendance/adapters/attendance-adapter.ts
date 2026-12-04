@@ -6,6 +6,8 @@ import {
 } from "@prisma/client";
 import { todayIST, toDateOnlyIST } from "@/lib/date-only";
 import { signQRData, verifyQRData } from "@/lib/qr-signing";
+import { accessWindowEndedMessage, isInsideAccessWindow } from "../access-window";
+import { getAccessWindowHours, getFirstEntryToday } from "../access-window-settings";
 import type {
   IAttendanceQrService,
   IAttendanceService,
@@ -306,6 +308,13 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
         include: memberSelect,
       });
       return toAttendanceDTO(updated);
+    }
+
+    // Daily access window: re-entry is fine inside it, refused after it ends (leaving is never blocked).
+    const windowHours = await getAccessWindowHours(gymId);
+    const firstEntryToday = await getFirstEntryToday(gymId, memberId);
+    if (firstEntryToday && !isInsideAccessWindow(firstEntryToday, new Date(), windowHours)) {
+      throw new Error(accessWindowEndedMessage(firstEntryToday, windowHours));
     }
 
     const created = await prisma.attendance.create({

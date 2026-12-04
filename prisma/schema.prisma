@@ -130,6 +130,8 @@ model Gym {
   TrainerClient        TrainerClient[]
   TrainerCommission    TrainerCommission[]
   Workout              Workout[]
+  WorkoutCard          WorkoutCard[]
+  PtEnrollment         PtEnrollment[]
   ExpectedPayment      ExpectedPayment[]
   MessageLog           MessageLog[]
   ChurnPrediction      ChurnPrediction[]
@@ -565,6 +567,8 @@ model Member {
   TrainerClient        TrainerClient[]
   TrainerCommission    TrainerCommission[]
   Workout              Workout[]
+  WorkoutCard          WorkoutCard[]
+  PtEnrollment         PtEnrollment[]
   ExpectedPayment      ExpectedPayment[]
   MessageLog           MessageLog[]
   ChurnPrediction      ChurnPrediction[]
@@ -713,6 +717,7 @@ model Plan {
   Service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   Membership   Membership[]
   Payment      Payment[]
+  PtEnrollment PtEnrollment[]
 
   @@index([gymId])
   @@index([planType, durationDays])
@@ -951,6 +956,41 @@ model Workout {
   @@index([date])
   @@index([gymId])
   @@index([memberId])
+}
+
+enum WorkoutCardFrequency {
+  DAILY
+  WEEKLY
+}
+
+enum WorkoutCardPeriod {
+  WEEKLY
+  MONTHLY
+}
+
+/// A trainer-written workout card for one member. Sent over WhatsApp every week while it is active.
+model WorkoutCard {
+  id            String            @id @default(cuid())
+  gymId         String            @db.Uuid
+  memberId      String
+  title         String
+  period        WorkoutCardPeriod @default(WEEKLY)
+  frequency     WorkoutCardFrequency @default(WEEKLY)
+  startDate     DateTime          @db.Date
+  endDate       DateTime          @db.Date
+  /// Plain text, one line per exercise, grouped by day. Sent as written.
+  content       String
+  trainerName   String?
+  createdById   String?
+  lastSentAt    DateTime?
+  lastSendError String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  Gym           Gym               @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  Member        Member            @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, memberId])
+  @@index([gymId, endDate])
 }
 
 model WorkoutExercise {
@@ -2001,4 +2041,24 @@ model OutboxEvent {
   @@index([publishedAt, createdAt])
   @@index([gymId])
   @@index([type])
+}
+
+/// Personal training bought as an add-on to the gym membership. Kept apart from Membership so it never changes gym expiry.
+model PtEnrollment {
+  id          String   @id @default(cuid())
+  gymId       String   @db.Uuid
+  memberId    String
+  planId      String
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  amount      Decimal  @db.Decimal(10, 2)
+  paymentId   String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  Gym         Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  Member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  Plan        Plan     @relation(fields: [planId], references: [id])
+
+  @@index([gymId, memberId])
+  @@index([gymId, endDate])
 }
