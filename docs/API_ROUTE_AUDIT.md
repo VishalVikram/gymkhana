@@ -3,7 +3,7 @@
 Auto-generated route inventory (`npm run audit:api-routes`). Regenerate after API changes.
 
 **Generated:** 2026-12-04  
-**Routes:** 174 · **Migrated:** 145 · **Partial:** 29 · **Direct Prisma:** 0
+**Routes:** 175 · **Migrated:** 146 · **Partial:** 29 · **Direct Prisma:** 0
 
 Regenerate: `npm run audit:api-routes`
 
@@ -137,6 +137,7 @@ Regenerate: `npm run audit:api-routes`
 | `/api/plans/[id]` | memberships | no | yes | migrated |
 | `/api/predictions/refresh` | platform | no | yes | migrated |
 | `/api/pt-attendance` | platform | no | yes | migrated |
+| `/api/pt-enrollments` | platform | no | yes | migrated |
 | `/api/public/book-trial` | platform | yes | yes | partial |
 | `/api/public/member-pay` | platform | no | yes | migrated |
 | `/api/reminders` | communications | no | yes | migrated |

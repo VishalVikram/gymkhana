@@ -15,7 +15,8 @@ const SHOW_ENDED_FOR_DAYS = 30;
 export type PtStatus = "ACTIVE" | "UPCOMING" | "ENDED";
 
 export type PtSummary = {
-  membershipId: string;
+  /** PtEnrollment id, or Membership id for older PT plans recorded as memberships. */
+  id: string;
   memberId: string;
   memberName: string;
   phone: string;
@@ -54,7 +55,7 @@ export function ptStatus(start: Date, end: Date, today: Date): PtStatus {
 }
 
 export function buildPtSummary(input: {
-  membershipId: string;
+  id: string;
   memberId: string;
   memberName: string;
   phone: string;
@@ -71,7 +72,7 @@ export function buildPtSummary(input: {
   });
   const last = inPeriod.reduce<Date | null>((a, t) => (!a || t > a ? t : a), null);
   return {
-    membershipId: input.membershipId,
+    id: input.id,
     memberId: input.memberId,
     memberName: input.memberName,
     phone: input.phone,
@@ -88,39 +89,61 @@ export function buildPtSummary(input: {
 
 const STATUS_ORDER: Record<PtStatus, number> = { ACTIVE: 0, UPCOMING: 1, ENDED: 2 };
 
+type PtPeriod = {
+  id: string;
+  memberId: string;
+  startDate: Date;
+  endDate: Date;
+  planName: string;
+  memberName: string;
+  phone: string;
+};
+
 export async function getPtAttendance(
   gymId: string,
   opts: { memberId?: string } = {},
 ): Promise<PtSummary[]> {
   const today = todayIST();
-  const memberships = await prisma.membership.findMany({
-    where: {
-      gymId,
-      ...(opts.memberId ? { memberId: opts.memberId } : {}),
-      Plan: { planType: PlanType.PT },
-      endDate: { gte: addDaysIST(today, -SHOW_ENDED_FOR_DAYS) },
-      Member: { deletedAt: null },
-    },
-    select: {
-      id: true,
-      memberId: true,
-      startDate: true,
-      endDate: true,
-      Plan: { select: { name: true } },
-      Member: { select: { name: true, phone: true } },
-    },
-    orderBy: { endDate: "asc" },
-  });
-  if (memberships.length === 0) return [];
+  const base = {
+    gymId,
+    ...(opts.memberId ? { memberId: opts.memberId } : {}),
+    endDate: { gte: addDaysIST(today, -SHOW_ENDED_FOR_DAYS) },
+    Member: { deletedAt: null },
+  };
+  const select = {
+    id: true,
+    memberId: true,
+    startDate: true,
+    endDate: true,
+    Plan: { select: { name: true } },
+    Member: { select: { name: true, phone: true } },
+  } as const;
 
-  const earliest = memberships.reduce(
-    (a, m) => (m.startDate < a ? m.startDate : a),
-    memberships[0].startDate,
-  );
+  const [enrollments, legacy] = await Promise.all([
+    prisma.ptEnrollment.findMany({ where: base, select, orderBy: { endDate: "asc" } }),
+    // Older PT plans that were recorded as memberships keep showing until they end.
+    prisma.membership.findMany({
+      where: { ...base, Plan: { planType: PlanType.PT } },
+      select,
+      orderBy: { endDate: "asc" },
+    }),
+  ]);
+  const periods: PtPeriod[] = [...enrollments, ...legacy].map((m) => ({
+    id: m.id,
+    memberId: m.memberId,
+    startDate: m.startDate,
+    endDate: m.endDate,
+    planName: m.Plan.name,
+    memberName: m.Member.name,
+    phone: m.Member.phone,
+  }));
+  if (periods.length === 0) return [];
+
+  const earliest = periods.reduce((a, m) => (m.startDate < a ? m.startDate : a), periods[0].startDate);
   const visits = await prisma.attendance.findMany({
     where: {
       gymId,
-      memberId: { in: [...new Set(memberships.map((m) => m.memberId))] },
+      memberId: { in: [...new Set(periods.map((m) => m.memberId))] },
       // startDate is an IST calendar date held as UTC midnight; the real start of that IST day is earlier.
       checkIn: { gte: new Date(earliest.getTime() - IST_OFFSET_MS) },
     },
@@ -133,20 +156,8 @@ export async function getPtAttendance(
     byMember.set(v.memberId, list);
   }
 
-  return memberships
-    .map((m) =>
-      buildPtSummary({
-        membershipId: m.id,
-        memberId: m.memberId,
-        memberName: m.Member.name,
-        phone: m.Member.phone,
-        planName: m.Plan.name,
-        startDate: m.startDate,
-        endDate: m.endDate,
-        checkIns: byMember.get(m.memberId) ?? [],
-        today,
-      }),
-    )
+  return periods
+    .map((m) => buildPtSummary({ ...m, checkIns: byMember.get(m.memberId) ?? [], today }))
     .sort(
       (a, b) =>
         STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.endDate.localeCompare(b.endDate),

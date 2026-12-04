@@ -38,7 +38,7 @@ describe("PT attendance", () => {
 
   it("builds the summary staff see", () => {
     const summary = buildPtSummary({
-      membershipId: "m1",
+      id: "m1",
       memberId: "MEM-611",
       memberName: "Test Member",
       phone: "9000000011",

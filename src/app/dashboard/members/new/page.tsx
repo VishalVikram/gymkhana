@@ -20,6 +20,7 @@ interface Plan {
   durationDays: number;
   price: string;
   description: string | null;
+  planType?: "GYM" | "PT";
 }
 
 export default function NewMemberPage() {
@@ -36,6 +37,7 @@ function NewMemberForm() {
   const leadId = searchParams.get("leadId");
   const [loading, setLoading] = useState(false);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [ptPlanId, setPtPlanId] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -119,6 +121,23 @@ function NewMemberForm() {
             body: JSON.stringify({ status: "CONVERTED", convertedMemberId: created.id }),
           }).catch(() => {});
         }
+        if (ptPlanId) {
+          // The PT fee is already part of the admission payment, so only the PT period is recorded here.
+          const pt = await fetch("/api/pt-enrollments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              memberId: created.id,
+              planId: ptPlanId,
+              startDate: formData.startDate,
+              amount: parseFloat(formData.personalTrainingFee) || undefined,
+              recordPayment: false,
+            }),
+          }).catch(() => null);
+          if (!pt || !pt.ok) {
+            alert("Member added, but the personal training plan could not be saved. Add it again from the member page.");
+          }
+        }
         triggerMemberUpdate();
         router.push(`/dashboard/members/${created.id}`);
       } else {
@@ -141,11 +160,13 @@ function NewMemberForm() {
     }
   };
 
-  const handlePersonalTrainerChange = (checked: boolean) => {
+  const handlePtPlanChange = (id: string) => {
+    setPtPlanId(id);
+    const plan = plans.find((p) => p.id === id);
     setFormData({
       ...formData,
-      isPersonalTrainer: checked,
-      personalTrainingFee: checked ? "2000" : "0",
+      isPersonalTrainer: Boolean(plan),
+      personalTrainingFee: plan ? String(plan.price) : "0",
     });
   };
 
@@ -300,7 +321,7 @@ function NewMemberForm() {
                 className="w-full px-4 py-3 border border-border rounded-xl focus:ring-2 focus:ring-ring focus:border-primary transition-all duration-200 bg-background font-medium"
               >
                 <option value="">Choose a plan</option>
-                {plans.map((plan) => (
+                {plans.filter((p) => p.planType !== "PT").map((plan) => (
                   <option key={plan.id} value={plan.id}>
                     {plan.name} - ₹{plan.price} ({plan.durationDays} days)
                   </option>
@@ -505,16 +526,21 @@ function NewMemberForm() {
                 Additional Options
               </label>
               <div className="space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <CheckboxInput
-                    checked={formData.isPersonalTrainer}
-                    onChange={(e) => handlePersonalTrainerChange(e.target.checked)}
-                    className="w-4 h-4 rounded border-input text-primary focus:ring-ring"
-                  />
-                  <span className="text-sm text-foreground font-medium">
-                    Personal Trainer (PT) - ₹2,000
-                  </span>
-                </label>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">
+                    Personal training (optional add-on)
+                  </label>
+                  <SelectNative value={ptPlanId} onChange={(e) => handlePtPlanChange(e.target.value)}>
+                    <option value="">No personal training</option>
+                    {plans
+                      .filter((p) => p.planType === "PT")
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} - ₹{p.price} ({p.durationDays} days)
+                        </option>
+                      ))}
+                  </SelectNative>
+                </div>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <CheckboxInput
                     checked={formData.friendsFamilyDiscount}

@@ -2555,6 +2555,21 @@
         ]
       }
     },
+    "/pt-enrollments": {
+      "post": {
+        "summary": "POST /pt-enrollments",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/public/book-trial": {
       "get": {
         "summary": "GET /public/book-trial",

@@ -131,6 +131,7 @@ model Gym {
   TrainerCommission    TrainerCommission[]
   Workout              Workout[]
   WorkoutCard          WorkoutCard[]
+  PtEnrollment         PtEnrollment[]
   ExpectedPayment      ExpectedPayment[]
   MessageLog           MessageLog[]
   ChurnPrediction      ChurnPrediction[]
@@ -567,6 +568,7 @@ model Member {
   TrainerCommission    TrainerCommission[]
   Workout              Workout[]
   WorkoutCard          WorkoutCard[]
+  PtEnrollment         PtEnrollment[]
   ExpectedPayment      ExpectedPayment[]
   MessageLog           MessageLog[]
   ChurnPrediction      ChurnPrediction[]
@@ -715,6 +717,7 @@ model Plan {
   Service      Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   Membership   Membership[]
   Payment      Payment[]
+  PtEnrollment PtEnrollment[]
 
   @@index([gymId])
   @@index([planType, durationDays])
@@ -2038,4 +2041,24 @@ model OutboxEvent {
   @@index([publishedAt, createdAt])
   @@index([gymId])
   @@index([type])
+}
+
+/// Personal training bought as an add-on to the gym membership. Kept apart from Membership so it never changes gym expiry.
+model PtEnrollment {
+  id          String   @id @default(cuid())
+  gymId       String   @db.Uuid
+  memberId    String
+  planId      String
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  amount      Decimal  @db.Decimal(10, 2)
+  paymentId   String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  Gym         Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  Member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  Plan        Plan     @relation(fields: [planId], references: [id])
+
+  @@index([gymId, memberId])
+  @@index([gymId, endDate])
 }

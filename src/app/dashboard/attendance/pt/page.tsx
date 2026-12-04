@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type PtItem = {
-  membershipId: string;
+  id: string;
   memberId: string;
   memberName: string;
   phone: string;
@@ -92,7 +92,7 @@ export default function PtAttendancePage() {
                 </TableRow>
               )}
               {items.map((i) => (
-                <TableRow key={i.membershipId}>
+                <TableRow key={i.id}>
                   <TableCell>
                     <Link href={`/dashboard/members/${i.memberId}`} className="font-medium hover:underline">
                       {i.memberName}
