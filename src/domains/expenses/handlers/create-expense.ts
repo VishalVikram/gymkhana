@@ -12,27 +12,28 @@ import { createExpense } from "../adapters/prisma-expense-queries";
 
 const createExpenseBodySchema = z
   .object({
+    // Forms send null for empty optional fields, so optional fields accept null.
     description: z.string().optional(),
     category: z.string().optional(),
-    type: z.string().optional(),
+    type: z.string().nullish(),
     amount: z.union([z.string(), z.number()]).optional(),
     paymentDate: z
       .string()
       .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date")
-      .optional(),
+      .nullish(),
     method: z.string().optional(),
-    vendor: z.string().optional(),
-    reference: z.string().optional(),
-    notes: z.string().optional(),
+    vendor: z.string().nullish(),
+    reference: z.string().nullish(),
+    notes: z.string().nullish(),
     nextDueDate: z
       .string()
       .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date")
-      .optional(),
-    status: z.enum(["PENDING", "PAID", "OVERDUE"]).optional(),
+      .nullish(),
+    status: z.enum(["PENDING", "PAID", "OVERDUE"]).nullish(),
     dueDate: z
       .string()
       .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date")
-      .optional(),
+      .nullish(),
   })
   .passthrough();
 
