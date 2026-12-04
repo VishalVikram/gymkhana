@@ -1,4 +1,7 @@
 -- CreateEnum
+CREATE TYPE "WorkoutCardFrequency" AS ENUM ('DAILY', 'WEEKLY');
+
+-- CreateEnum
 CREATE TYPE "WorkoutCardPeriod" AS ENUM ('WEEKLY', 'MONTHLY');
 
 -- CreateTable
@@ -8,6 +11,7 @@ CREATE TABLE "WorkoutCard" (
     "memberId" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "period" "WorkoutCardPeriod" NOT NULL DEFAULT 'WEEKLY',
+    "frequency" "WorkoutCardFrequency" NOT NULL DEFAULT 'WEEKLY',
     "startDate" DATE NOT NULL,
     "endDate" DATE NOT NULL,
     "content" TEXT NOT NULL,

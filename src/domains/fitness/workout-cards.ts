@@ -3,7 +3,7 @@
  * sends it over WhatsApp every week while the card is active. Staff can also send it by hand.
  */
 import { z } from "zod";
-import { WorkoutCardPeriod } from "@prisma/client";
+import { WorkoutCardFrequency, WorkoutCardPeriod } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { todayIST } from "@/lib/date-only";
 import { getWhatsAppDirectMessaging } from "@/domains/communications/send-port";
@@ -21,6 +21,7 @@ export const createWorkoutCardSchema = z.object({
   memberIds: z.array(z.string().min(1)).min(1, "Pick at least one member").max(500),
   title: z.string().trim().min(1, "Title is required").max(120),
   period: z.nativeEnum(WorkoutCardPeriod),
+  frequency: z.nativeEnum(WorkoutCardFrequency).default(WorkoutCardFrequency.WEEKLY),
   startDate: dateString,
   content: z.string().trim().min(1, "Write the workout").max(MAX_CARD_CHARS),
   trainerName: z.string().trim().max(80).nullish(),
@@ -44,14 +45,44 @@ export function cardEndDate(start: Date, period: WorkoutCardPeriod): Date {
   return new Date(end.getTime() - DAY_MS);
 }
 
-/** A card is due when it is active today and has not been sent since this week's Monday. */
+/** Start of the IST day containing `now`, as a real instant. */
+function istDayStartOf(now: Date): Date {
+  const shifted = now.getTime() + IST_OFFSET_MS;
+  return new Date(Math.floor(shifted / DAY_MS) * DAY_MS - IST_OFFSET_MS);
+}
+
+/**
+ * A card is due when it is active today and has not been sent in the current period:
+ * today for a daily card, this IST week (Monday start) for a weekly card.
+ */
 export function isCardDue(
-  card: { startDate: Date; endDate: Date; lastSentAt: Date | null },
+  card: {
+    startDate: Date;
+    endDate: Date;
+    lastSentAt: Date | null;
+    frequency?: WorkoutCardFrequency;
+  },
   now: Date,
 ): boolean {
   const today = todayIST().getTime();
   if (today < card.startDate.getTime() || today > card.endDate.getTime()) return false;
-  return !card.lastSentAt || card.lastSentAt.getTime() < istWeekStart(now).getTime();
+  if (!card.lastSentAt) return true;
+  const since = card.frequency === WorkoutCardFrequency.DAILY ? istDayStartOf(now) : istWeekStart(now);
+  return card.lastSentAt.getTime() < since.getTime();
+}
+
+const DAY_NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+/**
+ * For daily sends: pick today's block out of a card written as day-by-day sections
+ * ("Mon: Chest ..." separated by blank lines). Falls back to the whole card.
+ */
+export function todaysSection(content: string, now: Date): string {
+  const dayIndex = new Date(now.getTime() + IST_OFFSET_MS).getUTCDay();
+  const prefix = DAY_NAMES[dayIndex];
+  const blocks = content.split(/\n\s*\n/);
+  const match = blocks.find((b) => b.trim().toLowerCase().startsWith(prefix));
+  return (match ?? content).trim();
 }
 
 const shortDate = (d: Date) =>
@@ -95,6 +126,7 @@ export async function createWorkoutCards(
   const result = await prisma.workoutCard.createMany({
     data: members.map((m) => ({
       gymId,
+      frequency: input.frequency,
       memberId: m.id,
       title: input.title,
       period: input.period,
@@ -123,6 +155,7 @@ export async function listWorkoutCards(gymId: string, opts: { memberId?: string 
     phone: c.Member.phone,
     title: c.title,
     period: c.period,
+    frequency: c.frequency,
     startDate: c.startDate.toISOString().slice(0, 10),
     endDate: c.endDate.toISOString().slice(0, 10),
     content: c.content,
@@ -141,7 +174,11 @@ export async function deleteWorkoutCard(gymId: string, id: string): Promise<bool
 export type SendCardResult = { ok: true } | { ok: false; error: string };
 
 /** Send one card to its member now and record the outcome on the card. */
-export async function sendWorkoutCard(gymId: string, id: string): Promise<SendCardResult> {
+export async function sendWorkoutCard(
+  gymId: string,
+  id: string,
+  now: Date = new Date(),
+): Promise<SendCardResult> {
   const card = await prisma.workoutCard.findFirst({
     where: { id, gymId },
     include: {
@@ -157,7 +194,7 @@ export async function sendWorkoutCard(gymId: string, id: string): Promise<SendCa
     title: card.title,
     startDate: card.startDate,
     endDate: card.endDate,
-    content: card.content,
+    content: card.frequency === WorkoutCardFrequency.DAILY ? todaysSection(card.content, now) : card.content,
     trainerName: card.trainerName,
   });
 
@@ -182,18 +219,18 @@ export async function sendWorkoutCard(gymId: string, id: string): Promise<SendCa
   return result.success ? { ok: true } : { ok: false, error: result.error ?? "Send failed" };
 }
 
-/** Daily cron: send every active card that has not gone out this week. */
+/** Daily cron: send every active card that is due (daily cards each day, weekly cards each Monday week). */
 export async function sendDueWorkoutCards(now: Date = new Date()): Promise<{ sent: number; failed: number }> {
   const today = todayIST();
   const candidates = await prisma.workoutCard.findMany({
     where: { startDate: { lte: today }, endDate: { gte: today } },
-    select: { id: true, gymId: true, startDate: true, endDate: true, lastSentAt: true },
+    select: { id: true, gymId: true, startDate: true, endDate: true, lastSentAt: true, frequency: true },
   });
   let sent = 0;
   let failed = 0;
   for (const card of candidates) {
     if (!isCardDue(card, now)) continue;
-    const result = await sendWorkoutCard(card.gymId, card.id);
+    const result = await sendWorkoutCard(card.gymId, card.id, now);
     if (result.ok) sent++;
     else failed++;
   }

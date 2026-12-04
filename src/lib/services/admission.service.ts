@@ -91,7 +91,7 @@ export async function createAdmission(
   
   // Determine plan from amount paid (primary admission rule)
   const activePlans = await prisma.plan.findMany({
-    where: { isActive: true, gymId },
+    where: { isActive: true, gymId, planType: "GYM" },
     select: { id: true, durationDays: true, price: true },
   });
   const inferred = inferPlanFromAmount(

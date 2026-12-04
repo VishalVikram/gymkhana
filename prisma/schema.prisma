@@ -955,6 +955,11 @@ model Workout {
   @@index([memberId])
 }
 
+enum WorkoutCardFrequency {
+  DAILY
+  WEEKLY
+}
+
 enum WorkoutCardPeriod {
   WEEKLY
   MONTHLY
@@ -967,6 +972,7 @@ model WorkoutCard {
   memberId      String
   title         String
   period        WorkoutCardPeriod @default(WEEKLY)
+  frequency     WorkoutCardFrequency @default(WEEKLY)
   startDate     DateTime          @db.Date
   endDate       DateTime          @db.Date
   /// Plain text, one line per exercise, grouped by day. Sent as written.

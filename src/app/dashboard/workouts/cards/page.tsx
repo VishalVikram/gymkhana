@@ -17,6 +17,7 @@ type CardItem = {
   memberName: string;
   title: string;
   period: "WEEKLY" | "MONTHLY";
+  frequency: "DAILY" | "WEEKLY";
   startDate: string;
   endDate: string;
   active: boolean;
@@ -70,7 +71,7 @@ export default function WorkoutCardsPage() {
     <div className="space-y-6">
       <DashboardPageHeader
         title="Workout cards"
-        description="Write a workout for a member. It goes to their WhatsApp every Monday while the card is active."
+        description="Write a workout for a member. It goes to their WhatsApp every day or every week while the card is active."
         actions={<Button onClick={() => setShowForm((v) => !v)}>{showForm ? "Close" : "New card"}</Button>}
       />
 
@@ -115,7 +116,8 @@ export default function WorkoutCardsPage() {
                   <TableCell className="font-medium">{c.memberName}</TableCell>
                   <TableCell>
                     {c.title}{" "}
-                    <Badge variant="secondary">{c.period === "WEEKLY" ? "Weekly" : "Monthly"}</Badge>
+                    <Badge variant="secondary">{c.period === "WEEKLY" ? "Weekly card" : "Monthly card"}</Badge>{" "}
+                    <Badge variant="outline">{c.frequency === "DAILY" ? "Sent daily" : "Sent weekly"}</Badge>
                   </TableCell>
                   <TableCell>
                     {shortDate(c.startDate)} to {shortDate(c.endDate)}{" "}
@@ -168,6 +170,7 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState("");
   const [period, setPeriod] = useState<"WEEKLY" | "MONTHLY">("WEEKLY");
+  const [frequency, setFrequency] = useState<"DAILY" | "WEEKLY">("WEEKLY");
   const [startDate, setStartDate] = useState(today());
   const [trainerName, setTrainerName] = useState("");
   const [content, setContent] = useState("");
@@ -197,6 +200,7 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
           memberIds: [...picked],
           title,
           period,
+          frequency,
           startDate,
           content,
           trainerName: trainerName.trim() || null,
@@ -207,7 +211,7 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
         const issue = body?.error?.details?.[0]?.message;
         throw new Error(issue ?? body?.error?.message ?? "Could not save the card");
       }
-      toast.success("Card saved. It goes out on the next daily run, or press Send now.");
+      toast.success("Card saved. It goes out on the next morning run, or press Send now.");
       onDone();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save the card");
@@ -243,6 +247,10 @@ function NewCardForm({ onDone }: { onDone: () => void }) {
             </SelectNative>
             <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
+          <SelectNative value={frequency} onChange={(e) => setFrequency(e.target.value as "DAILY" | "WEEKLY")}>
+            <option value="WEEKLY">Send on WhatsApp every week (full card)</option>
+            <option value="DAILY">Send on WhatsApp every day (that day&apos;s workout)</option>
+          </SelectNative>
           <Input placeholder="Trainer name (optional)" value={trainerName} onChange={(e) => setTrainerName(e.target.value)} />
           <Textarea rows={10} placeholder={EXAMPLE} value={content} onChange={(e) => setContent(e.target.value)} />
           <Button onClick={save} disabled={saving || picked.size === 0 || !title.trim() || !content.trim()}>

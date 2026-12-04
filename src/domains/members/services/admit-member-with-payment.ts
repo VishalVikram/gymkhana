@@ -78,7 +78,7 @@ export async function admitMemberWithPayment(
   }
 
   const activePlans = await prisma.plan.findMany({
-    where: { isActive: true, gymId: ctx.gymId },
+    where: { isActive: true, gymId: ctx.gymId, planType: "GYM" },
     select: { id: true, durationDays: true, price: true },
   });
   // Infer the plan from the plan amount only — admission/PT fees inflate the total

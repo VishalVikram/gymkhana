@@ -7,6 +7,7 @@ import {
   formatWorkoutCardMessage,
   isCardDue,
   istWeekStart,
+  todaysSection,
 } from "../workout-cards";
 
 const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -93,5 +94,30 @@ describe("createWorkoutCardSchema", () => {
   it("rejects an empty member list and empty content", () => {
     expect(createWorkoutCardSchema.safeParse({ ...valid, memberIds: [] }).success).toBe(false);
     expect(createWorkoutCardSchema.safeParse({ ...valid, content: "  " }).success).toBe(false);
+  });
+});
+
+describe("daily cards", () => {
+  const now = new Date("2026-12-04T00:00:00Z"); // Friday 05:30 IST
+  const active = { startDate: d("2026-11-23"), endDate: d("2026-12-22") };
+  beforeAll(() => {
+    jest.useFakeTimers().setSystemTime(now);
+  });
+  afterAll(() => jest.useRealTimers());
+
+  it("is due again each day", () => {
+    const yesterday = new Date("2026-12-03T01:00:00Z");
+    expect(isCardDue({ ...active, frequency: "DAILY", lastSentAt: yesterday }, now)).toBe(true);
+    expect(isCardDue({ ...active, frequency: "WEEKLY", lastSentAt: yesterday }, now)).toBe(false);
+  });
+  it("is not due twice on the same day", () => {
+    expect(isCardDue({ ...active, frequency: "DAILY", lastSentAt: new Date("2026-12-03T23:30:00Z") }, now)).toBe(false);
+  });
+  it("sends only today's section when the card is written by day", () => {
+    const content = "Mon: Chest\nBench 4x10\n\nFri: Legs\nSquat 4x8\n\nSat: Rest";
+    expect(todaysSection(content, now)).toBe("Fri: Legs\nSquat 4x8");
+  });
+  it("falls back to the whole card when no day matches", () => {
+    expect(todaysSection("Full body\nSquat", now)).toBe("Full body\nSquat");
   });
 });
