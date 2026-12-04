@@ -5,7 +5,6 @@
 import { z } from "zod";
 import { PaymentMethod, PlanType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { addDaysIST } from "@/lib/date-only";
 import { normalizeStorageCalendarDate } from "@/lib/crud-business-validation";
 import { createPayment } from "@/lib/services/payment.service";
 
@@ -34,9 +33,21 @@ export class PtEnrollmentError extends Error {
   }
 }
 
-/** Last day of a PT period: the start day plus the plan length, first and last day included. */
+/** Calendar months a PT plan lasts: 30 days is 1 month, 60 days is 2, 180 days is 6. */
+export function ptMonths(durationDays: number): number {
+  return Math.max(1, Math.round(durationDays / 30));
+}
+
+/**
+ * Last day of a PT period: the same day of the month, N months later. A plan starting 10 Dec for
+ * 1 month ends 10 Jan. When that day does not exist (31 Jan + 1 month) it ends on the last day of the month.
+ */
 export function ptEndDate(start: Date, durationDays: number): Date {
-  return addDaysIST(start, Math.max(1, durationDays) - 1);
+  const months = ptMonths(durationDays);
+  const target = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(start.getUTCDate(), lastDay));
+  return target;
 }
 
 export async function createPtEnrollment(

@@ -179,6 +179,26 @@ export async function membersWithEndedWindow(
   );
 }
 
+/** Members who already checked out today. Door access is removed until the next IST day. */
+export async function membersCheckedOutToday(
+  gymId: string,
+  memberIds: string[],
+  now: Date = new Date(),
+): Promise<Set<string>> {
+  if (memberIds.length === 0) return new Set();
+  const rows = await prisma.attendance.findMany({
+    where: {
+      gymId,
+      memberId: { in: memberIds },
+      checkIn: { gte: istDayStart(now) },
+      checkOut: { not: null },
+    },
+    select: { memberId: true },
+    distinct: ["memberId"],
+  });
+  return new Set(rows.map((r) => r.memberId));
+}
+
 export type AccessDecision = { allowed: boolean; validUntil: Date | null };
 
 /** Door access follows the membership: allowed through the last membership end date (IST). */
@@ -237,12 +257,17 @@ export async function syncGymAccess(gymId: string): Promise<SyncSummary> {
     await getAccessWindowHours(gymId),
   );
 
+  const checkedOut = await membersCheckedOutToday(
+    gymId,
+    users.map((u) => u.Member.id),
+  );
+
   let granted = 0;
   let revoked = 0;
   for (const u of users) {
     const d = decideAccess(u.Member, endByMember.get(u.Member.id) ?? null, today);
     // Membership decides first; the daily window can only remove access, never add it.
-    const allowed = d.allowed && !windowEnded.has(u.Member.id);
+    const allowed = d.allowed && !windowEnded.has(u.Member.id) && !checkedOut.has(u.Member.id);
     const validChanged = (u.validUntil?.getTime() ?? null) !== (d.validUntil?.getTime() ?? null);
     if (allowed === u.accessGranted) {
       if (validChanged) {

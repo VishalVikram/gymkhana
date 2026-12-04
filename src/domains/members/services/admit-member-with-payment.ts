@@ -113,7 +113,7 @@ export async function admitMemberWithPayment(
   const member = await prisma.$transaction(async (tx) => {
     const newMember = await tx.member.create({
       data: {
-        id: await getNextMemberId(phone, ctx.gymId),
+        id: await getNextMemberId(phone, ctx.gymId, tx),
         gymId: ctx.gymId,
         name,
         phone,

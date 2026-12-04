@@ -54,3 +54,8 @@ export function accessWindowEndedMessage(
   });
   return `Access window ended at ${time}. Entry opens again tomorrow.`;
 }
+
+/** Shown when a member who already left today tries to enter again. */
+export function alreadyCheckedOutMessage(): string {
+  return "Already checked out today. Entry opens again tomorrow.";
+}

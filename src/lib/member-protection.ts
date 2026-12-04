@@ -199,13 +199,17 @@ export async function logMemberModification(log: MemberAuditLog): Promise<void> 
 /**
  * Get member ID for a new member. Uses admin-reserved ID if phone matches, else next sequential.
  */
-export async function getNextMemberId(phone?: string | null, gymId?: string): Promise<string> {
+export async function getNextMemberId(
+  phone?: string | null,
+  gymId?: string,
+  db?: Parameters<typeof generateNextMemberCode>[1],
+): Promise<string> {
   if (phone) {
     const adminId = getAdminMemberIdForPhone(phone);
     if (adminId) return adminId;
   }
   if (gymId) {
-    return generateNextMemberCode(gymId);
+    return generateNextMemberCode(gymId, db);
   }
   return getNextSequentialMemberId();
 }

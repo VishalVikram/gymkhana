@@ -21,7 +21,7 @@ function mapQrError(e: unknown): NextResponse<{ error: string }> {
   if (message.includes("not found")) {
     return NextResponse.json({ error: message }, { status: 404 });
   }
-  if (message.includes("Only ACTIVE") || message.includes("Access window ended")) {
+  if (message.includes("Only ACTIVE") || message.includes("Access window ended") || message.includes("Already checked out")) {
     return NextResponse.json({ error: message }, { status: 403 });
   }
   if (message.includes("expired") || message.includes("Invalid")) {
