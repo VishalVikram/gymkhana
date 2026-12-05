@@ -355,17 +355,25 @@ export default function EmployeesPage() {
                     <div className="flex items-center justify-end gap-2">
                       <Button
                         type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${user.name}`}
+                        title="Edit"
                         onClick={() => handleOpenForm(user)}
-                        className="text-primary hover:text-primary dark:text-primary dark:hover:text-primary"
+                        className="text-primary hover:text-primary"
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
                       {user.role !== "ADMIN" && user.id !== session?.user?.id && (
                         <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${user.name}`}
+                          title="Delete"
                           onClick={() => handleDelete(user.id)}
                           disabled={isQueued(`delete-user:${user.id}`)}
-                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
                         >
                           {deletingUserId === user.id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -434,7 +442,7 @@ export default function EmployeesPage() {
               <h2 className="text-xl font-bold text-foreground">
                 {editingUser ? "Edit Employee" : "Add New Employee"}
               </h2>
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={handleCloseForm}
                 className="text-muted-foreground hover:text-foreground"

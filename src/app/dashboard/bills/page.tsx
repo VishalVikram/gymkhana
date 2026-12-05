@@ -346,7 +346,7 @@ export default function BillsPage() {
                         >
                           <Eye className="h-4 w-4" />
                         </Link>
-                        <Button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => window.open(`/api/bills/${bill.id}/pdf`, "_blank")}
                           className="text-primary hover:text-primary font-semibold transition-colors p-2 hover:bg-primary/10 rounded-lg"
@@ -354,7 +354,7 @@ export default function BillsPage() {
                         >
                           <Download className="h-4 w-4" />
                         </Button>
-                        <Button
+                        <Button variant="ghost"
                           type="button"
                           onClick={() => window.open(`/dashboard/bills/${bill.id}/print`, "_blank")}
                           className="text-green-600 hover:text-green-700 font-semibold transition-colors p-2 hover:bg-green-50 rounded-lg"

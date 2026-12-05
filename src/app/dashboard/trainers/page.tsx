@@ -250,7 +250,7 @@ export default function TrainersPage() {
                   </td>
                   <td className="px-6 py-4">
                     {!commission.isPaid && (
-                      <Button
+                      <Button variant="ghost"
                         onClick={() => markAsPaid(commission.id)}
                         disabled={isQueued(`mark-commission-paid:${commission.id}`)}
                         className="text-primary hover:text-primary text-sm font-medium"

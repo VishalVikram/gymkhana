@@ -549,7 +549,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div className="flex items-center justify-end gap-2">
                           {expense.status !== "PAID" && (
-                            <Button
+                            <Button variant="ghost"
                               type="button"
                               size="sm"
                               onClick={() => handleMarkPaid(expense.id)}
@@ -563,7 +563,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                               )}
                             </Button>
                           )}
-                          <Button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => handleOpenExpenseForm(expense)}
                             className="text-primary hover:text-primary"
@@ -571,7 +571,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                             <Edit className="h-4 w-4" />
                           </Button>
                           {session?.user?.role === "ADMIN" && (
-                            <Button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => handleDelete(expense.id)}
                               disabled={isQueued(`delete-expense:${expense.id}`)}
@@ -601,7 +601,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                 <h2 className="text-xl font-bold text-foreground">
                   {editingItem ? "Edit Expense" : "Add Expense"}
                 </h2>
-                <Button type="button" onClick={handleCloseForm} className="text-muted-foreground hover:text-foreground">
+                <Button variant="ghost" type="button" onClick={handleCloseForm} className="text-muted-foreground hover:text-foreground">
                   <X className="h-6 w-6" />
                 </Button>
               </div>

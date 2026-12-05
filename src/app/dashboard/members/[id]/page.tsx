@@ -690,7 +690,7 @@ export default function MemberDetailPage() {
             <div className="flex items-center justify-between mb-2">
               <label className="block text-sm font-semibold text-foreground">Join Date</label>
               {!editing && (
-                <Button
+                <Button variant="ghost"
                   onClick={() => {
                     setFixingDate("joinDate");
                     setDateToFix(member.joinDate.split("T")[0]);
@@ -875,7 +875,7 @@ export default function MemberDetailPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <p className="text-sm text-muted-foreground font-medium">Start Date</p>
-                <Button
+                <Button variant="ghost"
                   onClick={() => {
                     setFixingDate("membershipStartDate");
                     setDateToFix(currentMembership.startDate.split("T")[0]);
@@ -919,7 +919,7 @@ export default function MemberDetailPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <p className="text-sm text-muted-foreground font-medium">Expiry Date</p>
-                <Button
+                <Button variant="ghost"
                   onClick={() => {
                     setFixingDate("membershipEndDate");
                     setDateToFix(currentMembership.endDate.split("T")[0]);

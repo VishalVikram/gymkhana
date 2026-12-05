@@ -304,7 +304,7 @@ export const SalariesPanel = forwardRef<SalariesPanelHandle, SalariesPanelProps>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <div className="flex items-center justify-end gap-2">
-                          <Button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => handleOpenSalaryForm(salary)}
                             className="text-primary hover:text-primary"
@@ -312,7 +312,7 @@ export const SalariesPanel = forwardRef<SalariesPanelHandle, SalariesPanelProps>
                             <Edit className="h-4 w-4" />
                           </Button>
                           {session?.user?.role === "ADMIN" && (
-                            <Button
+                            <Button variant="ghost"
                               type="button"
                               onClick={() => handleDelete(salary.id)}
                               disabled={isQueued(`delete-salary:${salary.id}`)}
@@ -342,7 +342,7 @@ export const SalariesPanel = forwardRef<SalariesPanelHandle, SalariesPanelProps>
                 <h2 className="text-xl font-bold text-foreground">
                   {editingItem ? "Edit Salary" : "Add Salary"}
                 </h2>
-                <Button type="button" onClick={handleCloseForm} className="text-muted-foreground hover:text-foreground">
+                <Button variant="ghost" type="button" onClick={handleCloseForm} className="text-muted-foreground hover:text-foreground">
                   <X className="h-6 w-6" />
                 </Button>
               </div>

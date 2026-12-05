@@ -2,7 +2,7 @@
 
 Auto-generated route inventory (`npm run audit:api-routes`). Regenerate after API changes.
 
-**Generated:** 2026-12-04  
+**Generated:** 2026-12-05  
 **Routes:** 176 · **Migrated:** 147 · **Partial:** 29 · **Direct Prisma:** 0
 
 Regenerate: `npm run audit:api-routes`

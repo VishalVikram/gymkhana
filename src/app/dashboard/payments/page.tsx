@@ -135,7 +135,7 @@ function PaymentTagsCell({
           </span>
         )}
       </div>
-      <Button
+      <Button variant="ghost"
         type="button"
         onClick={() => setEditing(!editing)}
         className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -447,7 +447,7 @@ export default function PaymentsPage() {
             )}
           </div>
           {hasActiveFilters && (
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={clearFilters}
               className="inline-flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-card-foreground transition-colors"
@@ -560,7 +560,7 @@ export default function PaymentsPage() {
                 : "No payment records available"}
             </p>
             {hasActiveFilters && (
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={clearFilters}
                 className="mt-4 text-primary hover:text-primary font-medium text-sm"
@@ -670,7 +670,7 @@ export default function PaymentsPage() {
                       </td>
                       {session?.user?.role === "ADMIN" && (
                         <td className="px-3 sm:px-4 lg:px-6 py-3 whitespace-nowrap">
-                          <Button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => handleDeletePayment(payment.id, payment.Member.name)}
                             disabled={isQueued(`delete-payment:${payment.id}`)}
@@ -704,7 +704,7 @@ export default function PaymentsPage() {
                 <MessageCircle className="h-5 w-5 text-green-600" />
                 Import from WhatsApp Group
               </h2>
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   setShowWhatsAppImport(false);
