@@ -344,8 +344,8 @@ export default function EmployeesPage() {
                     <span
                       className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         user.isActive
-                          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-                          : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
+                          ? "bg-green-200 text-foreground dark:bg-green-900/50"
+                          : "bg-red-200 text-foreground dark:bg-red-900/50"
                       }`}
                     >
                       {user.isActive ? "Active" : "Inactive"}
@@ -360,7 +360,7 @@ export default function EmployeesPage() {
                         aria-label={`Edit ${user.name}`}
                         title="Edit"
                         onClick={() => handleOpenForm(user)}
-                        className="text-primary hover:text-primary"
+                        className="text-foreground hover:text-foreground"
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -373,7 +373,7 @@ export default function EmployeesPage() {
                           title="Delete"
                           onClick={() => handleDelete(user.id)}
                           disabled={isQueued(`delete-user:${user.id}`)}
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                          className="hover:bg-muted dark:hover:bg-muted "
                         >
                           {deletingUserId === user.id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />

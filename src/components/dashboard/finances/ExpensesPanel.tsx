@@ -554,7 +554,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                               size="sm"
                               onClick={() => handleMarkPaid(expense.id)}
                               disabled={markingPaidId === expense.id}
-                              className="text-green-600 hover:text-green-900 text-xs"
+                              className="text-foreground text-xs"
                             >
                               {markingPaidId === expense.id ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -566,7 +566,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                           <Button variant="ghost"
                             type="button"
                             onClick={() => handleOpenExpenseForm(expense)}
-                            className="text-primary hover:text-primary"
+                            className="text-foreground hover:text-foreground"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -575,7 +575,7 @@ export const ExpensesPanel = forwardRef<ExpensesPanelHandle, ExpensesPanelProps>
                               type="button"
                               onClick={() => handleDelete(expense.id)}
                               disabled={isQueued(`delete-expense:${expense.id}`)}
-                              className="text-red-600 hover:text-red-900"
+                              className=""
                             >
                               {deletingKey === `delete-expense:${expense.id}` ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -344,11 +344,11 @@ export default function AnalyticsPage() {
               <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-primary font-medium">New Members</p>
-                    <p className="text-2xl font-bold mt-1 text-primary">{data.newMembers.count}</p>
+                    <p className="text-xs text-foreground font-medium">New Members</p>
+                    <p className="text-2xl font-bold mt-1 text-foreground">{data.newMembers.count}</p>
                     <p className="text-xs text-muted-foreground mt-1">Joined in period</p>
                   </div>
-                  <Users className="h-8 w-8 text-primary" />
+                  <Users className="h-8 w-8 text-foreground" />
                 </div>
               </Card>
             )}
@@ -357,11 +357,11 @@ export default function AnalyticsPage() {
               <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-primary font-medium">Renewals</p>
-                    <p className="text-2xl font-bold mt-1 text-primary">{data.renewals.count}</p>
+                    <p className="text-xs text-foreground font-medium">Renewals</p>
+                    <p className="text-2xl font-bold mt-1 text-foreground">{data.renewals.count}</p>
                     <p className="text-xs text-muted-foreground mt-1">In period</p>
                   </div>
-                  <RefreshCw className="h-8 w-8 text-primary" />
+                  <RefreshCw className="h-8 w-8 text-foreground" />
                 </div>
               </Card>
             )}
@@ -369,12 +369,12 @@ export default function AnalyticsPage() {
             {selectedMetrics.includes("attendance") && data.attendance && data.uniqueAttendees && (
               <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs text-primary font-medium">Attendance</p>
-                  <Activity className="h-5 w-5 text-primary" />
+                  <p className="text-xs text-foreground font-medium">Attendance</p>
+                  <Activity className="h-5 w-5 text-foreground" />
                 </div>
                 <div className="space-y-2">
                   <div>
-                    <p className="text-2xl font-bold text-primary">{data.attendance.count}</p>
+                    <p className="text-2xl font-bold text-foreground">{data.attendance.count}</p>
                     <p className="text-xs text-muted-foreground">Total check-ins</p>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-primary/20">

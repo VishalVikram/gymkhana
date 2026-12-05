@@ -253,7 +253,7 @@ export default function TrainersPage() {
                       <Button variant="ghost"
                         onClick={() => markAsPaid(commission.id)}
                         disabled={isQueued(`mark-commission-paid:${commission.id}`)}
-                        className="text-primary hover:text-primary text-sm font-medium"
+                        className="text-foreground hover:text-foreground text-sm font-medium"
                       >
                         {payingCommissionId === commission.id || isQueued(`mark-commission-paid:${commission.id}`) ? (
                           <span className="inline-flex items-center gap-1.5">

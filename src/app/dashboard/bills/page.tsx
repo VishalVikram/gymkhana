@@ -349,7 +349,7 @@ export default function BillsPage() {
                         <Button variant="ghost"
                           type="button"
                           onClick={() => window.open(`/api/bills/${bill.id}/pdf`, "_blank")}
-                          className="text-primary hover:text-primary font-semibold transition-colors p-2 hover:bg-primary/10 rounded-lg"
+                          className="text-foreground hover:text-foreground font-semibold transition-colors p-2 hover:bg-primary/10 rounded-lg"
                           title="Download PDF"
                         >
                           <Download className="h-4 w-4" />
@@ -357,7 +357,7 @@ export default function BillsPage() {
                         <Button variant="ghost"
                           type="button"
                           onClick={() => window.open(`/dashboard/bills/${bill.id}/print`, "_blank")}
-                          className="text-green-600 hover:text-green-700 font-semibold transition-colors p-2 hover:bg-green-50 rounded-lg"
+                          className="font-semibold transition-colors p-2 hover:bg-muted rounded-lg"
                           title="Print Bill"
                         >
                           <FileText className="h-4 w-4" />

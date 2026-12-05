@@ -695,7 +695,7 @@ export default function MemberDetailPage() {
                     setFixingDate("joinDate");
                     setDateToFix(member.joinDate.split("T")[0]);
                   }}
-                  className="text-xs text-primary hover:text-primary font-medium"
+                  className="text-xs text-foreground hover:text-foreground font-medium"
                 >
                   Fix Date
                 </Button>
@@ -880,7 +880,7 @@ export default function MemberDetailPage() {
                     setFixingDate("membershipStartDate");
                     setDateToFix(currentMembership.startDate.split("T")[0]);
                   }}
-                  className="text-xs text-primary hover:text-primary font-medium"
+                  className="text-xs text-foreground hover:text-foreground font-medium"
                 >
                   Fix
                 </Button>
@@ -924,7 +924,7 @@ export default function MemberDetailPage() {
                     setFixingDate("membershipEndDate");
                     setDateToFix(currentMembership.endDate.split("T")[0]);
                   }}
-                  className="text-xs text-primary hover:text-primary font-medium"
+                  className="text-xs text-foreground hover:text-foreground font-medium"
                 >
                   Fix
                 </Button>

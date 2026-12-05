@@ -307,7 +307,7 @@ export const SalariesPanel = forwardRef<SalariesPanelHandle, SalariesPanelProps>
                           <Button variant="ghost"
                             type="button"
                             onClick={() => handleOpenSalaryForm(salary)}
-                            className="text-primary hover:text-primary"
+                            className="text-foreground hover:text-foreground"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -316,7 +316,7 @@ export const SalariesPanel = forwardRef<SalariesPanelHandle, SalariesPanelProps>
                               type="button"
                               onClick={() => handleDelete(salary.id)}
                               disabled={isQueued(`delete-salary:${salary.id}`)}
-                              className="text-red-600 hover:text-red-900"
+                              className=""
                             >
                               {deletingKey === `delete-salary:${salary.id}` ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />

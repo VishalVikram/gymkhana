@@ -250,7 +250,7 @@ export default function GenerateBillPage() {
                   <Button variant="ghost"
                     type="button"
                     onClick={() => setSelectedMember(null)}
-                    className="text-sm text-primary hover:text-primary font-semibold"
+                    className="text-sm text-foreground hover:text-foreground font-semibold"
                   >
                     Change
                   </Button>
