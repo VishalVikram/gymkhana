@@ -102,8 +102,8 @@ describe("WhatsApp Import Edge Cases", () => {
       expect(error.error).toContain("₹100");
     });
 
-    test("rejects amount above maximum (₹50,000)", () => {
-      const text = "Rahul Kumar 60000 upi";
+    test("rejects amount above maximum (₹5,00,000)", () => {
+      const text = "Rahul Kumar 600000 upi";
       const parsed = parseWhatsAppPayments(text);
 
       expect(parsed).toHaveLength(1);
@@ -111,7 +111,7 @@ describe("WhatsApp Import Edge Cases", () => {
       
       const error = parsed[0] as ParsedError;
       expect(error.error).toContain("above maximum");
-      expect(error.error).toContain("₹50000");
+      expect(error.error).toContain("₹500000");
     });
 
     test("accepts amount at minimum boundary", () => {
@@ -126,14 +126,14 @@ describe("WhatsApp Import Edge Cases", () => {
     });
 
     test("accepts amount at maximum boundary", () => {
-      const text = "Rahul Kumar 50000 upi";
+      const text = "Rahul Kumar 500000 upi";
       const parsed = parseWhatsAppPayments(text);
 
       expect(parsed).toHaveLength(1);
       expect(parsed[0].type).toBe("member_payment");
       
       const payment = parsed[0] as ParsedMemberPayment;
-      expect(payment.amount).toBe(50000);
+      expect(payment.amount).toBe(500000);
     });
   });
 

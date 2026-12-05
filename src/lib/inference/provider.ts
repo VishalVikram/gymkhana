@@ -85,7 +85,7 @@ export function getInferenceConfig(): {
       enabled: true,
       provider: "dev-mock",
       model: "dev-mock-readiness-v1",
-      hint: "Dev mock active (no API key). Set FITNESS360_AI_API_KEY or ANTHROPIC_API_KEY for live LLM.",
+      hint: "AI ranking is switched off. Members are ranked by renewal rules.",
       isDevMock: true,
     };
   }
@@ -99,7 +99,7 @@ export function getInferenceConfig(): {
       enabled: false,
       provider: null,
       model: null,
-      hint: "Set ANTHROPIC_API_KEY or FITNESS360_AI_PROVIDER=groq with FITNESS360_AI_API_KEY.",
+      hint: "AI ranking is switched off. Members are ranked by renewal rules.",
       isDevMock: false,
     };
   }
@@ -108,7 +108,7 @@ export function getInferenceConfig(): {
       enabled: false,
       provider: null,
       model: null,
-      hint: "Set FITNESS360_AI_API_KEY in .env.local and restart dev.",
+      hint: "AI ranking is switched off. Members are ranked by renewal rules.",
       isDevMock: false,
     };
   }

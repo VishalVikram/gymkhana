@@ -21,6 +21,8 @@ export const updateUserBodySchema = z
     name: z.string().optional(),
     role: z.nativeEnum(Role).optional(),
     isActive: z.boolean().optional(),
+    isTrainer: z.boolean().optional(),
+    commissionRate: z.number().min(0).max(100).nullish(),
   })
   .passthrough();
 
@@ -58,6 +60,8 @@ export async function getUserForAccount(
       name: true,
       role: true,
       isActive: true,
+      isTrainer: true,
+      commissionRate: true,
       createdAt: true,
       updatedAt: true,
     },
@@ -80,7 +84,7 @@ export async function updateUserForAccount(
     return ApiErrors.notFound("User");
   }
 
-  const { contactNumber, password, name, role, isActive } = body;
+  const { contactNumber, password, name, role, isActive, isTrainer, commissionRate } = body;
   const existingUser = await prisma.user.findUnique({ where: { id: userId } });
   if (!existingUser) return ApiErrors.notFound("User");
 
@@ -98,6 +102,11 @@ export async function updateUserForAccount(
   if (name) updateData.name = name;
   if (role) updateData.role = role;
   if (typeof isActive === "boolean") updateData.isActive = isActive;
+  if (typeof isTrainer === "boolean") {
+    updateData.isTrainer = isTrainer;
+    if (!isTrainer) updateData.commissionRate = null;
+  }
+  if (isTrainer !== false && commissionRate !== undefined) updateData.commissionRate = commissionRate;
   if (password) updateData.passwordHash = await hash(password, 12);
 
   const user = await prisma.user.update({
@@ -109,6 +118,8 @@ export async function updateUserForAccount(
       name: true,
       role: true,
       isActive: true,
+      isTrainer: true,
+      commissionRate: true,
       createdAt: true,
       updatedAt: true,
     },

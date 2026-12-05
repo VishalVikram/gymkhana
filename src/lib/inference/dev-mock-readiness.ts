@@ -51,7 +51,7 @@ export function buildDevMockReadinessAssessment(
       payProbability: rules.readinessScore,
       churnRisk: rules.churnRisk,
       predictionLabel: label as PredictionLabel,
-      outcomeSummary: `${rationale} [Dev mock — set FITNESS360_AI_API_KEY for live LLM]`,
+      outcomeSummary: `${rationale} [Rules-based ranking]`,
       readinessModelVersion: `${rules.readinessModelVersion}+${DEV_MOCK_MODEL_TAG}`,
     },
   };

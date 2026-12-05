@@ -26,7 +26,7 @@ function eventToLogRow(
       status: "ACTIVE",
       Membership: [],
     },
-    SentBy: { name: "Fitness360" },
+    SentBy: { name: "Bhoomi Fitness" },
   };
 }
 

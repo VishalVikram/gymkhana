@@ -10,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import {
   SelectNative,
 } from "@/components/ui/select-native";
-import { Loader2, Plus, CalendarCheck, UserCheck } from "lucide-react";
+import { Loader2, Plus, CalendarCheck, UserCheck, Trash2 } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 import Link from "next/link";
 
 const fetcher = (url: string) => fetch(url).then((r) => {
@@ -49,6 +51,25 @@ export default function LeadsPage() {
   const [source, setSource] = useState("WEBSITE");
   const [saving, setSaving] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
+  const { data: session } = useSession();
+  const isAdmin = session?.user?.role === "ADMIN";
+
+  const deleteLead = async (id: string, leadName: string) => {
+    if (!window.confirm(`Delete the lead "${leadName}"? This removes it from the list.`)) return;
+    setActingId(id);
+    try {
+      const res = await fetch(`/api/leads/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        toast.error(body?.error || "Could not delete the lead");
+        return;
+      }
+      toast.success("Lead deleted");
+      await mutate();
+    } finally {
+      setActingId(null);
+    }
+  };
 
   const createLead = async () => {
     if (!name.trim() || phone.length < 10) return;
@@ -236,6 +257,18 @@ export default function LeadsPage() {
                       }
                     >
                       Lost
+                    </Button>
+                  )}
+                  {isAdmin && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={`Delete ${lead.name}`}
+                      title="Delete lead"
+                      disabled={actingId === lead.id}
+                      onClick={() => deleteLead(lead.id, lead.name)}
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
                 </div>

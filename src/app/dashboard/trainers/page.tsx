@@ -11,6 +11,7 @@ import { SelectNative } from "@/components/ui/select-native";
 import { ListOrdered, IndianRupee, CircleCheck, CircleDollarSign, Loader2 } from "lucide-react";
 import { TrainerLeaderboard } from "@/components/trainers/TrainerLeaderboard";
 import { useActionQueue } from "@/hooks/use-action-queue";
+import { AddCommissionForm } from "@/components/trainers/AddCommissionForm";
 
 const logger = createLogger("dashboard-trainers");
 
@@ -52,6 +53,8 @@ export default function TrainersPage() {
   const [filterPaid, setFilterPaid] = useState<string>('all');
   const [payingCommissionId, setPayingCommissionId] = useState<string | null>(null);
   const { enqueueAction, isQueued } = useActionQueue();
+
+  const [showAdd, setShowAdd] = useState(false);
 
   useEffect(() => {
     fetchCommissions();
@@ -112,6 +115,20 @@ export default function TrainersPage() {
         title="Trainer Commissions"
         description="Manage trainer commissions and payments"
       />
+
+      <div className="flex justify-end">
+        <Button type="button" onClick={() => setShowAdd((v) => !v)}>
+          {showAdd ? "Close" : "Add commission"}
+        </Button>
+      </div>
+      {showAdd && (
+        <AddCommissionForm
+          onDone={() => {
+            setShowAdd(false);
+            fetchCommissions();
+          }}
+        />
+      )}
 
       <TrainerLeaderboard />
 

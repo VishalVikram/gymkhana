@@ -47,7 +47,7 @@ export async function requestPasswordResetHandler(request: NextRequest) {
 
   await sendTransactionalEmail({
     to: user.email ?? (user.contactNumber.includes("@") ? user.contactNumber : undefined),
-    subject: "Reset your Fitness360 password",
+    subject: "Reset your Bhoomi Fitness password",
     text: `Use this link to reset your password (valid 1 hour): ${resetUrl}`,
   }).catch(() => {});
 

@@ -62,7 +62,7 @@ export async function communicationEventsHistoryHandler(
           status: "ACTIVE",
           Membership: [] as { endDate: Date }[],
         },
-        SentBy: { name: "Fitness360" },
+        SentBy: { name: "Bhoomi Fitness" },
       }));
 
     return NextResponse.json({ logs });

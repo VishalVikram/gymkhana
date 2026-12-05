@@ -1,3 +1,4 @@
+import { toSalaryDto } from "@/domains/finance/salary-dto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { z } from "zod";
@@ -101,6 +102,7 @@ export async function PUT(
           select: {
             id: true,
             name: true,
+            email: true,
             role: true,
           },
         },
@@ -113,7 +115,7 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json(salary);
+    return NextResponse.json(toSalaryDto(salary));
   } catch (error) {
     logger.error("Error updating salary:", error as Error);
     return ApiErrors.internal("Failed to update salary");
