@@ -341,7 +341,7 @@ export default function AnalyticsPage() {
             )}
 
             {selectedMetrics.includes("members") && data.newMembers && (
-              <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary to-primary/80">
+              <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs text-primary font-medium">New Members</p>
@@ -354,7 +354,7 @@ export default function AnalyticsPage() {
             )}
 
             {selectedMetrics.includes("renewals") && data.renewals && (
-              <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary to-primary/80">
+              <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs text-primary font-medium">Renewals</p>
@@ -367,7 +367,7 @@ export default function AnalyticsPage() {
             )}
 
             {selectedMetrics.includes("attendance") && data.attendance && data.uniqueAttendees && (
-              <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary to-primary/80">
+              <Card className="p-4 border-primary/30 bg-gradient-to-br from-primary/5 to-primary/10">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs text-primary font-medium">Attendance</p>
                   <Activity className="h-5 w-5 text-primary" />
