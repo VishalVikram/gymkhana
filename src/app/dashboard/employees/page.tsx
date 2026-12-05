@@ -344,8 +344,8 @@ export default function EmployeesPage() {
                     <span
                       className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         user.isActive
-                          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-                          : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"
+                          ? "bg-green-200 text-foreground dark:bg-green-900/50"
+                          : "bg-red-200 text-foreground dark:bg-red-900/50"
                       }`}
                     >
                       {user.isActive ? "Active" : "Inactive"}
@@ -355,17 +355,25 @@ export default function EmployeesPage() {
                     <div className="flex items-center justify-end gap-2">
                       <Button
                         type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${user.name}`}
+                        title="Edit"
                         onClick={() => handleOpenForm(user)}
-                        className="text-primary hover:text-primary dark:text-primary dark:hover:text-primary"
+                        className="text-foreground hover:text-foreground"
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
                       {user.role !== "ADMIN" && user.id !== session?.user?.id && (
                         <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${user.name}`}
+                          title="Delete"
                           onClick={() => handleDelete(user.id)}
                           disabled={isQueued(`delete-user:${user.id}`)}
-                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200"
+                          className="hover:bg-muted dark:hover:bg-muted "
                         >
                           {deletingUserId === user.id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -434,7 +442,7 @@ export default function EmployeesPage() {
               <h2 className="text-xl font-bold text-foreground">
                 {editingUser ? "Edit Employee" : "Add New Employee"}
               </h2>
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={handleCloseForm}
                 className="text-muted-foreground hover:text-foreground"

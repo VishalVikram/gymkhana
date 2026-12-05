@@ -253,10 +253,10 @@ export function DashboardQuickEntryPanel({
                 <p className="text-xs text-green-800 dark:text-green-200 mt-0.5">{r.message}</p>
               )}
             </div>
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={dismissQuickEntryFull}
-              className="shrink-0 p-1 rounded hover:bg-green-200/50 dark:hover:bg-green-800/30 text-green-800 dark:text-green-200"
+              className="shrink-0 p-1 rounded hover:bg-muted dark:hover:bg-muted text-foreground "
               aria-label="Dismiss"
             >
               <X className="h-4 w-4" />
@@ -463,10 +463,10 @@ export function DashboardQuickEntryPanel({
               </Button>
             </div>
           )}
-          <Button
+          <Button variant="ghost"
             type="button"
             onClick={handleCancelVerifyOverlay}
-            className="text-xs text-red-700 dark:text-red-300 underline self-start pl-6"
+            className="text-xs text-foreground  underline self-start pl-6"
           >
             Cancel
           </Button>

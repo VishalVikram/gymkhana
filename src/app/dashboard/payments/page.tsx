@@ -135,7 +135,7 @@ function PaymentTagsCell({
           </span>
         )}
       </div>
-      <Button
+      <Button variant="ghost"
         type="button"
         onClick={() => setEditing(!editing)}
         className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground"
@@ -447,10 +447,10 @@ export default function PaymentsPage() {
             )}
           </div>
           {hasActiveFilters && (
-            <Button
+            <Button variant="ghost"
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-card-foreground transition-colors"
+              className="text-foreground inline-flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-card-foreground transition-colors"
             >
               <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Clear
@@ -560,10 +560,10 @@ export default function PaymentsPage() {
                 : "No payment records available"}
             </p>
             {hasActiveFilters && (
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={clearFilters}
-                className="mt-4 text-primary hover:text-primary font-medium text-sm"
+                className="mt-4 text-foreground hover:text-foreground font-medium text-sm"
               >
                 Clear filters
               </Button>
@@ -670,11 +670,11 @@ export default function PaymentsPage() {
                       </td>
                       {session?.user?.role === "ADMIN" && (
                         <td className="px-3 sm:px-4 lg:px-6 py-3 whitespace-nowrap">
-                          <Button
+                          <Button variant="ghost"
                             type="button"
                             onClick={() => handleDeletePayment(payment.id, payment.Member.name)}
                             disabled={isQueued(`delete-payment:${payment.id}`)}
-                            className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="p-2 rounded-lg hover:bg-muted dark:hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Delete payment"
                           >
                             {deletingPaymentId === payment.id || isQueued(`delete-payment:${payment.id}`) ? (
@@ -704,7 +704,7 @@ export default function PaymentsPage() {
                 <MessageCircle className="h-5 w-5 text-green-600" />
                 Import from WhatsApp Group
               </h2>
-              <Button
+              <Button variant="ghost"
                 type="button"
                 onClick={() => {
                   setShowWhatsAppImport(false);
