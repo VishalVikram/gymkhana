@@ -103,7 +103,7 @@ export async function refreshMemberReadiness(
 
   const latestMembership = member.Membership[0];
   const daysUntilExpiry = latestMembership
-    ? -daysFromTodayIST(toDateOnlyIST(latestMembership.endDate))
+    ? daysFromTodayIST(toDateOnlyIST(latestMembership.endDate))
     : null;
 
   await upsertChurnRow(

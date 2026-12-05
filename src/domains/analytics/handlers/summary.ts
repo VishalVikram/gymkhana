@@ -283,10 +283,11 @@ export async function analyticsSummaryHandler(request: NextRequest) {
           ]);
 
           const currentPayerIds = new Set(currentPayers.map(p => p.memberId));
-          const churnedMemberIds = prevPayers
+          // Churned = paid last period, did not pay this period (never below zero).
+          const allChurnedIds = prevPayers
             .map(p => p.memberId)
-            .filter(id => !currentPayerIds.has(id))
-            .slice(0, 20);
+            .filter(id => !currentPayerIds.has(id));
+          const churnedMemberIds = allChurnedIds.slice(0, 20);
 
           const churnedMembersData = churnedMemberIds.length > 0 
             ? await prisma.member.findMany({
@@ -308,12 +309,12 @@ export async function analyticsSummaryHandler(request: NextRequest) {
               : null,
           }));
 
-          const churnRate = prevPayers.length > 0 
-            ? ((prevPayers.length - currentPayers.length) / prevPayers.length) * 100 
+          const churnRate = prevPayers.length > 0
+            ? (allChurnedIds.length / prevPayers.length) * 100
             : 0;
 
           response.churnAnalysis = {
-            churnedMembers: prevPayers.length - currentPayers.length,
+            churnedMembers: allChurnedIds.length,
             churnRate: Math.round(churnRate * 10) / 10,
             membersList,
           };

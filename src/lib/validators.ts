@@ -139,7 +139,7 @@ export const createWalkInVisitSchema = z
     amount: z
       .number()
       .positive("Amount must be positive")
-      .max(50000)
+      .max(500000)
       .optional()
       .nullable(),
     notes: z.string().max(500).optional().nullable(),

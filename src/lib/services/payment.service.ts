@@ -179,6 +179,36 @@ export async function createPayment(
       );
     }
 
+    // Resolve the plan before writing. Payment.planId is a foreign key, so it must be a real
+    // plan of this gym or null. Duration words ("monthly", "1 Month Renewal") are not plan ids.
+    const knownPlan = planId
+      ? await db.plan.findFirst({ where: { id: planId, gymId }, select: { id: true } })
+      : null;
+    const createsMembership =
+      !recordOnly &&
+      statusResolved !== PaymentStatus.PENDING &&
+      statusResolved !== PaymentStatus.FAILED;
+    let resolvedPlanId: string | undefined = knownPlan?.id;
+    let resolvedDuration = duration;
+    let paymentPlanId: string | null = knownPlan?.id ?? null;
+
+    if (!knownPlan && createsMembership) {
+      const catalog = await db.plan.findMany({
+        where: { gymId, isActive: true, planType: "GYM" },
+        select: { id: true, durationDays: true, price: true },
+      });
+      const inferred = inferPlanFromAmount(
+        amount,
+        catalog.map((p) => ({ id: p.id, durationDays: p.durationDays, price: Number(p.price) }))
+      );
+      resolvedPlanId = inferred.planId;
+      resolvedDuration = duration || `${inferred.durationDays} days`;
+      paymentPlanId = catalog.some((p) => p.id === inferred.planId) ? inferred.planId : null;
+      logger.info(
+        `[PAYMENT] planId "${planId}" is not a plan of this gym, inferred ${inferred.planId} from amount ₹${amount}`
+      );
+    }
+
     const payment = await db.payment.create({
       data: {
         memberId,
@@ -188,7 +218,7 @@ export async function createPayment(
         receivedById: userId,
         receivedAt: dateOnly,
         paymentDate: dateOnly,
-        planId,
+        planId: paymentPlanId,
         duration,
         notes,
         reference: reference ?? undefined,
@@ -227,33 +257,11 @@ export async function createPayment(
         });
       } else {
         // Only COMPLETED/REFUNDED payments create memberships
-        // BUSINESS RULE: If planId is missing or invalid (duration string), infer from amount
-        // This ensures memberships are always created for payments
-        // Duration strings like "1 Month Renewal", "New Admission" are NOT valid planIds
-        const invalidPlanIdPatterns = [
-          /renewal/i, /admission/i, /month/i, /monthly/i, /quarterly/i, 
-          /yearly/i, /annual/i, /days?$/i
-        ];
-        const isInvalidPlanId = !planId || invalidPlanIdPatterns.some(p => p.test(planId));
-        
-        let resolvedPlanId = planId;
-        let resolvedDuration = duration;
-        
-        if (isInvalidPlanId) {
-          const inferred = inferPlanFromAmount(amount);
-          resolvedPlanId = inferred.planId;
-          resolvedDuration = duration || `${inferred.durationDays} days`;
-          
-          logger.info(
-            `[PAYMENT] planId "${planId}" is invalid/missing, inferred ${inferred.planId} from amount ₹${amount}`
-          );
-        }
-
         const membershipResult = await createOrExtendMembership(
           {
             memberId,
             gymId,
-            planId: resolvedPlanId,
+            planId: resolvedPlanId ?? paymentPlanId ?? "monthly",
             amount,
             paymentDate: dateOnly,
             duration: resolvedDuration,

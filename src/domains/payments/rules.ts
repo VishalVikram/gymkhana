@@ -12,7 +12,7 @@ export const PAYMENT_RULES = Object.freeze({
   SPLIT_PAYMENT_WINDOW_MINUTES: 60,
   DUPLICATE_TIME_WINDOW_HOURS: 24,
   MIN_AMOUNT: 100,
-  MAX_AMOUNT: 50000,
+  MAX_AMOUNT: 500000,
   AUTO_CREATE_MEMBERSHIP: true,
   AUTO_RESOLVE_OVERDUE: true,
   /** Window for global undo after admin payment delete (audit snapshot restore) */

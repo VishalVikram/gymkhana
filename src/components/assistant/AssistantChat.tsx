@@ -99,7 +99,7 @@ export function AssistantChat({
       ? userKey.trim()
         ? "Server Groq key is active; your personal key overrides it for this browser."
         : `Using server Groq key (${serverConfig.model}). Personal key optional below.`
-      : "No server key detected — add FITNESS360_AI_API_KEY to .env.local or a personal Groq key.");
+      : "The AI assistant is not set up yet. Ask your admin to connect it, or add your own Groq key.");
 
   const saveApiKey = useCallback(() => {
     const trimmed = keyDraft.trim();

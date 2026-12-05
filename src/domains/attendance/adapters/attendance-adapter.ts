@@ -182,12 +182,14 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
             name: true,
             phone: true,
             photo: true,
+            deletedAt: true,
           },
         },
       },
       orderBy: { checkIn: "desc" },
     });
 
+    // Keep the visit history, but do not show the name or phone of a deleted member.
     const attendance: AttendanceListRowDTO[] = rows.map((a) => ({
       id: a.id,
       memberId: a.memberId,
@@ -195,7 +197,9 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
       checkIn: a.checkIn,
       checkOut: a.checkOut,
       method: a.method,
-      Member: a.Member,
+      Member: a.Member && !a.Member.deletedAt
+        ? { id: a.Member.id, name: a.Member.name, phone: a.Member.phone, photo: a.Member.photo }
+        : (null as unknown as AttendanceListRowDTO["Member"]),
     }));
 
     return {
