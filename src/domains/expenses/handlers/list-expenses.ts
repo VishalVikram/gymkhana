@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ExpenseCategory, ExpenseStatus, ExpenseType, PaymentMethod } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { adminDenied } from "@/lib/require-admin";
 import { cachedJson } from "@/lib/api-cache";
 import { ApiErrors, validateEnumParam } from "@/lib/api-handler";
 import {
@@ -11,6 +12,8 @@ import { listExpensesWithStats } from "../adapters/prisma-expense-queries";
 
 export async function listExpensesHandler(request: NextRequest) {
   const session = await auth();
+  const denied = adminDenied(session);
+  if (denied) return denied;
   if (!session) return ApiErrors.unauthorized();
 
   const gymId = await resolveGymIdForUser(
