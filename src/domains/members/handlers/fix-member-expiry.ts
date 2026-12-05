@@ -12,6 +12,7 @@ const fixMemberExpirySchema = z
   });
 
 import { auth } from "@/lib/auth";
+import { adminDenied } from "@/lib/require-admin";
 import { prisma } from "@/lib/prisma";
 import { toDateOnlyIST, addDaysIST } from "@/lib/date-only";
 import { BUSINESS_RULES } from "@/lib/business-rules";
@@ -36,9 +37,9 @@ export async function fixMemberExpiryHandler(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session) {
-      return ApiErrors.unauthorized();
-    }
+    const denied = adminDenied(session);
+    if (denied) return denied;
+    if (!session) return ApiErrors.unauthorized();
 
     const gymId = await resolveGymIdForUser(
       session.user.id,

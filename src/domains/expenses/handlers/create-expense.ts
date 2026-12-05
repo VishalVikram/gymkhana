@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ExpenseCategory, ExpenseStatus, ExpenseType, PaymentMethod } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { adminDenied } from "@/lib/require-admin";
 import { parseJsonBody } from "@/lib/security/parse-json-body";
 import { ApiErrors, validateEnumParam } from "@/lib/api-handler";
 import {
@@ -39,6 +40,8 @@ const createExpenseBodySchema = z
 
 export async function createExpenseHandler(request: NextRequest) {
   const session = await auth();
+  const denied = adminDenied(session);
+  if (denied) return denied;
   if (!session) return ApiErrors.unauthorized();
 
   const gymId = await resolveGymIdForUser(

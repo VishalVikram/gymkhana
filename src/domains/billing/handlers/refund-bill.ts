@@ -5,6 +5,7 @@ import { getGymContext, GymContextError } from "@/domains/tenancy";
 import { ApiErrors } from "@/lib/api-handler";
 import { parseJsonBody } from "@/lib/security/parse-json-body";
 import { auth } from "@/lib/auth";
+import { adminDenied } from "@/lib/require-admin";
 import { refundBillAmount } from "@/lib/billing/invoice-ledger";
 import { prisma } from "@/lib/prisma";
 
@@ -21,7 +22,9 @@ export async function refundBillHandler(
   try {
     const { gymId } = await getGymContext(req);
     const session = await auth();
-    if (!session?.user?.id) return ApiErrors.unauthorized();
+    const denied = adminDenied(session);
+    if (denied) return denied;
+    if (!session) return ApiErrors.unauthorized();
 
     const parsed = await parseJsonBody(req, schema);
     if (!parsed.ok) return parsed.response;

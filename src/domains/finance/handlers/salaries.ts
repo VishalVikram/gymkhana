@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { PaymentMethod, Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
+import { adminDenied } from "@/lib/require-admin";
 import { cachedJson } from "@/lib/api-cache";
 import { prisma } from "@/lib/prisma";
 import { createLogger } from "@/lib/logger";
@@ -32,9 +33,9 @@ const mutatingBodySchema = z
 export async function listSalariesHandler(request: NextRequest) {
   try {
     const session = await auth();
-    if (!session) {
-      return ApiErrors.unauthorized();
-    }
+    const denied = adminDenied(session);
+    if (denied) return denied;
+    if (!session) return ApiErrors.unauthorized();
 
     const gymId = await resolveGymIdForUser(
       session.user.id,
@@ -163,9 +164,9 @@ export async function listSalariesHandler(request: NextRequest) {
 export async function createSalaryHandler(request: NextRequest) {
   try {
     const session = await auth();
-    if (!session) {
-      return ApiErrors.unauthorized();
-    }
+    const denied = adminDenied(session);
+    if (denied) return denied;
+    if (!session) return ApiErrors.unauthorized();
 
     const gymId = await resolveGymIdForUser(
       session.user.id,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from "zod";
 import { parseJsonBody } from "@/lib/security/parse-json-body";
+import { adminDenied } from "@/lib/require-admin";
 
 const mutatingBodySchema = z.object({
   commissionId: z.string().min(1),
@@ -213,9 +214,8 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const session = await auth();
-    if (!session?.user) {
-      return ApiErrors.unauthorized();
-    }
+    const denied = adminDenied(session);
+    if (denied) return denied;
 
     const { gymId } = await getGymContext(request);
 
