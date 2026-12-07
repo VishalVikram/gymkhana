@@ -1,0 +1,244 @@
+/**
+ * WhatsApp queue: the messages staff still have to send by hand. Each row carries a wa.me link
+ * that opens WhatsApp with the member's chat and the text already typed. Staff tap Send in
+ * WhatsApp, then mark the row sent here. No Meta Cloud API or template approval is involved.
+ */
+import { BillStatus, MemberStatus } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { addDaysIST, daysFromTodayIST, todayIST } from "@/lib/date-only";
+import {
+  formatWorkoutCardMessage,
+  isCardDue,
+  todaysSection,
+} from "@/domains/fitness/workout-cards";
+import { WorkoutCardFrequency } from "@prisma/client";
+
+export type QueueKind = "WORKOUT" | "RENEWAL" | "BILL";
+
+export type QueueItem = {
+  kind: QueueKind;
+  /** WorkoutCard id, Member id (renewal) or Bill id. */
+  refId: string;
+  memberId: string;
+  memberName: string;
+  phone: string;
+  message: string;
+  link: string;
+  detail: string;
+};
+
+/** Days either side of the renewal date that a reminder is due, and the gap between reminders. */
+export const RENEWAL_WINDOW_DAYS = 7;
+export const RENEWAL_REPEAT_DAYS = 3;
+/** Receipts older than this are not queued. */
+export const BILL_WINDOW_DAYS = 14;
+
+/** wa.me link for an Indian number (10 digits, optional 91 or 0 prefix). Returns null if unusable. */
+export function waLink(phone: string, message: string): string | null {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  return `https://wa.me/91${digits.slice(-10)}?text=${encodeURIComponent(message)}`;
+}
+
+const shortDate = (d: Date) =>
+  d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+
+export function renewalMessage(input: {
+  gymName: string;
+  memberName: string;
+  renewalDate: Date;
+  daysLeft: number;
+}): string {
+  const when = shortDate(input.renewalDate);
+  const body =
+    input.daysLeft < 0
+      ? `your membership at ${input.gymName} expired on ${when}.`
+      : input.daysLeft === 0
+        ? `your membership at ${input.gymName} expires today (${when}).`
+        : `your membership at ${input.gymName} expires on ${when}.`;
+  return `Hi ${input.memberName}, ${body} Please renew at the front desk.`;
+}
+
+export function receiptMessage(input: {
+  gymName: string;
+  memberName: string;
+  billNumber: string;
+  paidAmount: number | null;
+  date: Date;
+}): string {
+  const amount = input.paidAmount === null ? "" : ` of Rs ${input.paidAmount}`;
+  return `Hi ${input.memberName}, we received your payment${amount} on ${shortDate(input.date)} (bill ${input.billNumber}). Thank you, ${input.gymName}.`;
+}
+
+export async function getWhatsAppQueue(gymId: string, now: Date = new Date()): Promise<QueueItem[]> {
+  const today = todayIST();
+  const gym = await prisma.gym.findUnique({ where: { id: gymId }, select: { name: true } });
+  const gymName = gym?.name ?? "";
+  const items: QueueItem[] = [];
+
+  const push = (item: Omit<QueueItem, "link"> & { link: string | null }) => {
+    if (item.link) items.push({ ...item, link: item.link });
+  };
+
+  // Workout cards that are active and not yet sent this week (or today, for daily cards).
+  const cards = await prisma.workoutCard.findMany({
+    where: {
+      gymId,
+      startDate: { lte: today },
+      endDate: { gte: today },
+      Member: { deletedAt: null, status: MemberStatus.ACTIVE },
+    },
+    include: { Member: { select: { id: true, name: true, phone: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  for (const card of cards) {
+    if (!isCardDue(card, now)) continue;
+    const daily = card.frequency === WorkoutCardFrequency.DAILY;
+    const message = formatWorkoutCardMessage({
+      gymName,
+      memberName: card.Member.name,
+      title: card.title,
+      startDate: card.startDate,
+      endDate: card.endDate,
+      content: daily ? todaysSection(card.content, now) : card.content,
+      trainerName: card.trainerName,
+    });
+    push({
+      kind: "WORKOUT",
+      refId: card.id,
+      memberId: card.Member.id,
+      memberName: card.Member.name,
+      phone: card.Member.phone,
+      message,
+      link: waLink(card.Member.phone, message),
+      detail: card.title,
+    });
+  }
+
+  // Members whose renewal date is within a week either side and who have not been reminded lately.
+  const members = await prisma.member.findMany({
+    where: {
+      gymId,
+      deletedAt: null,
+      status: MemberStatus.ACTIVE,
+      nextRenewalDate: {
+        gte: addDaysIST(today, -RENEWAL_WINDOW_DAYS),
+        lte: addDaysIST(today, RENEWAL_WINDOW_DAYS),
+      },
+    },
+    select: { id: true, name: true, phone: true, nextRenewalDate: true, lastReminderSentAt: true },
+    orderBy: { nextRenewalDate: "asc" },
+  });
+  const repeatCutoff = now.getTime() - RENEWAL_REPEAT_DAYS * 24 * 60 * 60 * 1000;
+  for (const m of members) {
+    if (!m.nextRenewalDate) continue;
+    if (m.lastReminderSentAt && m.lastReminderSentAt.getTime() > repeatCutoff) continue;
+    const daysLeft = daysFromTodayIST(m.nextRenewalDate);
+    const message = renewalMessage({
+      gymName,
+      memberName: m.name,
+      renewalDate: m.nextRenewalDate,
+      daysLeft,
+    });
+    push({
+      kind: "RENEWAL",
+      refId: m.id,
+      memberId: m.id,
+      memberName: m.name,
+      phone: m.phone,
+      message,
+      link: waLink(m.phone, message),
+      detail: daysLeft < 0 ? `Expired ${-daysLeft} day(s) ago` : daysLeft === 0 ? "Expires today" : `Expires in ${daysLeft} day(s)`,
+    });
+  }
+
+  // Recent paid or part-paid bills whose receipt has not been sent.
+  const bills = await prisma.bill.findMany({
+    where: {
+      gymId,
+      deletedAt: null,
+      billSentAt: null,
+      status: { in: [BillStatus.PAID, BillStatus.PARTIAL] },
+      createdAt: { gte: new Date(now.getTime() - BILL_WINDOW_DAYS * 24 * 60 * 60 * 1000) },
+      Member: { deletedAt: null },
+    },
+    include: { Member: { select: { id: true, name: true, phone: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  for (const bill of bills) {
+    const message = receiptMessage({
+      gymName,
+      memberName: bill.Member.name,
+      billNumber: bill.billNumber,
+      paidAmount: bill.hideAmount ? null : Number(bill.paidAmount),
+      date: bill.createdAt,
+    });
+    push({
+      kind: "BILL",
+      refId: bill.id,
+      memberId: bill.Member.id,
+      memberName: bill.Member.name,
+      phone: bill.Member.phone,
+      message,
+      link: waLink(bill.Member.phone, message),
+      detail: `Bill ${bill.billNumber}`,
+    });
+  }
+
+  return items;
+}
+
+/** Record that staff sent a queued message. Scoped to the gym. Returns false if the row is not found. */
+export async function markQueueItemSent(
+  gymId: string,
+  kind: QueueKind,
+  refId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  let memberId: string | null = null;
+  let phone = "";
+  if (kind === "WORKOUT") {
+    const card = await prisma.workoutCard.findFirst({
+      where: { id: refId, gymId },
+      select: { memberId: true, Member: { select: { phone: true } } },
+    });
+    if (!card) return false;
+    await prisma.workoutCard.update({
+      where: { id: refId },
+      data: { lastSentAt: now, lastSendError: null },
+    });
+    memberId = card.memberId;
+    phone = card.Member.phone;
+  } else if (kind === "RENEWAL") {
+    const member = await prisma.member.findFirst({
+      where: { id: refId, gymId, deletedAt: null },
+      select: { id: true, phone: true },
+    });
+    if (!member) return false;
+    await prisma.member.update({ where: { id: refId }, data: { lastReminderSentAt: now } });
+    memberId = member.id;
+    phone = member.phone;
+  } else {
+    const bill = await prisma.bill.findFirst({
+      where: { id: refId, gymId, deletedAt: null },
+      select: { memberId: true, Member: { select: { phone: true } } },
+    });
+    if (!bill) return false;
+    await prisma.bill.update({ where: { id: refId }, data: { billSentAt: now } });
+    memberId = bill.memberId;
+    phone = bill.Member.phone;
+  }
+
+  await prisma.messageLog.create({
+    data: {
+      gymId,
+      memberId,
+      phone,
+      message: `Sent by hand from the WhatsApp queue (${kind.toLowerCase()})`,
+      status: "SENT",
+      sentAt: now,
+      metadata: { source: "whatsapp-queue", kind, refId },
+    },
+  });
+  return true;
+}

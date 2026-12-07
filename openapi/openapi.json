@@ -3355,6 +3355,34 @@
         ]
       }
     },
+    "/whatsapp/queue": {
+      "get": {
+        "summary": "GET /whatsapp/queue",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /whatsapp/queue",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/whatsapp/send": {
       "post": {
         "summary": "POST /whatsapp/send",
