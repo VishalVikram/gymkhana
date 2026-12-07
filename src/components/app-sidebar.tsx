@@ -155,6 +155,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           icon: Megaphone,
         },
         {
+          title: "WhatsApp Queue",
+          url: "/dashboard/whatsapp-queue",
+          icon: MessageSquare,
+        },
+        {
           title: "WA History",
           url: "/dashboard/wa-history",
           icon: History,

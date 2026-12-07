@@ -3043,6 +3043,34 @@
         ]
       }
     },
+    "/settings/whatsapp-numbers": {
+      "get": {
+        "summary": "GET /settings/whatsapp-numbers",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "PUT /settings/whatsapp-numbers",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/trainers/commissions": {
       "get": {
         "summary": "GET /trainers/commissions",
@@ -3343,6 +3371,34 @@
     "/whatsapp/member/{phone}": {
       "get": {
         "summary": "GET /whatsapp/member/{phone}",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/whatsapp/queue": {
+      "get": {
+        "summary": "GET /whatsapp/queue",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /whatsapp/queue",
         "responses": {
           "200": {
             "description": "OK"

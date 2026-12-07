@@ -21,6 +21,8 @@ export const createWorkoutCardSchema = z.object({
   memberIds: z.array(z.string().min(1)).min(1, "Pick at least one member").max(500),
   title: z.string().trim().min(1, "Title is required").max(120),
   period: z.nativeEnum(WorkoutCardPeriod),
+  /** Optional exact length in days (1 day, 14 days, ...). When set it decides the end date. */
+  durationDays: z.number().int().min(1).max(62).optional(),
   frequency: z.nativeEnum(WorkoutCardFrequency).default(WorkoutCardFrequency.WEEKLY),
   startDate: dateString,
   content: z.string().trim().min(1, "Write the workout").max(MAX_CARD_CHARS),
@@ -43,6 +45,12 @@ export function cardEndDate(start: Date, period: WorkoutCardPeriod): Date {
   const end = new Date(start.getTime());
   end.setUTCMonth(end.getUTCMonth() + 1);
   return new Date(end.getTime() - DAY_MS);
+}
+
+/** End date for a card: an exact number of days when given, otherwise the period's own length. */
+export function cardEndDateFor(start: Date, period: WorkoutCardPeriod, durationDays?: number): Date {
+  if (durationDays) return new Date(start.getTime() + (durationDays - 1) * DAY_MS);
+  return cardEndDate(start, period);
 }
 
 /** Start of the IST day containing `now`, as a real instant. */
@@ -131,7 +139,7 @@ export async function createWorkoutCards(
       title: input.title,
       period: input.period,
       startDate,
-      endDate: cardEndDate(startDate, input.period),
+      endDate: cardEndDateFor(startDate, input.period, input.durationDays),
       content: input.content,
       trainerName: input.trainerName ?? null,
       createdById,

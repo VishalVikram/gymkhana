@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SelectNative } from "@/components/ui/select-native";
+import { WORKOUT_TEMPLATES } from "@/components/workouts/workout-templates";
 
 type MemberItem = { id: string; name: string; phone?: string };
 
@@ -34,12 +35,21 @@ export function NewWorkoutCardForm({ memberId, onDone }: { memberId?: string; on
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set(memberId ? [memberId] : []));
   const [title, setTitle] = useState("");
-  const [period, setPeriod] = useState<"WEEKLY" | "MONTHLY">("WEEKLY");
+  const [duration, setDuration] = useState<"1" | "7" | "14" | "month">("7");
   const [frequency, setFrequency] = useState<"DAILY" | "WEEKLY">("WEEKLY");
   const [startDate, setStartDate] = useState(today());
   const [trainerName, setTrainerName] = useState("");
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
+
+  function applyTemplate(id: string) {
+    const t = WORKOUT_TEMPLATES.find((x) => x.id === id);
+    if (!t) return;
+    setTitle(t.title);
+    setContent(t.content);
+    setDuration(String(t.durationDays) as "1" | "7" | "14");
+    setFrequency("WEEKLY");
+  }
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -64,7 +74,8 @@ export function NewWorkoutCardForm({ memberId, onDone }: { memberId?: string; on
         body: JSON.stringify({
           memberIds: memberId ? [memberId] : [...picked],
           title,
-          period,
+          period: duration === "month" ? "MONTHLY" : "WEEKLY",
+          ...(duration === "1" || duration === "14" ? { durationDays: Number(duration) } : {}),
           frequency,
           startDate,
           content,
@@ -106,11 +117,21 @@ export function NewWorkoutCardForm({ memberId, onDone }: { memberId?: string; on
 
         <div className="space-y-3">
           <p className="text-sm font-medium">2. Write the card</p>
+          <SelectNative value="" onChange={(e) => applyTemplate(e.target.value)}>
+            <option value="">Start from a template (optional)</option>
+            {WORKOUT_TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </SelectNative>
           <Input placeholder="Title, for example Week 1 push and pull" value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
-            <SelectNative value={period} onChange={(e) => setPeriod(e.target.value as "WEEKLY" | "MONTHLY")}>
-              <option value="WEEKLY">Weekly card (7 days)</option>
-              <option value="MONTHLY">Monthly card (1 month)</option>
+            <SelectNative value={duration} onChange={(e) => setDuration(e.target.value as "1" | "7" | "14" | "month")}>
+              <option value="1">1 day card</option>
+              <option value="7">1 week card (7 days)</option>
+              <option value="14">2 week card (14 days)</option>
+              <option value="month">Monthly card (1 month)</option>
             </SelectNative>
             <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </div>
