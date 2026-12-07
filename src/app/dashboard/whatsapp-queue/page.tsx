@@ -8,6 +8,7 @@ import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-heade
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SelectNative } from "@/components/ui/select-native";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,16 @@ const TABS: { kind: Kind; label: string }[] = [
   { kind: "BILL", label: "Receipts" },
 ];
 
+type Sender = { id: string; label: string; phone: string };
+const SENDER_KEY = "whatsapp-queue-sender";
+
+const numbersFetcher = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to load");
+  const body = await res.json();
+  return (body?.data ?? body) as { numbers: Sender[] };
+};
+
 const fetcher = async (url: string) => {
   const res = await fetch(url);
   if (!res.ok) throw new Error("Failed to load");
@@ -43,6 +54,25 @@ const fetcher = async (url: string) => {
 
 export default function WhatsAppQueuePage() {
   const { data, isLoading, mutate } = useSWR("/api/whatsapp/queue", fetcher);
+  const { data: numbersData } = useSWR("/api/settings/whatsapp-numbers", numbersFetcher);
+  const numbers = useMemo(() => numbersData?.numbers ?? [], [numbersData?.numbers]);
+  const [senderId, setSenderId] = useState("");
+  useEffect(() => {
+    try {
+      setSenderId(localStorage.getItem(SENDER_KEY) ?? "");
+    } catch {
+      /* private mode: start with no choice */
+    }
+  }, []);
+  const sender = numbers.find((n) => n.id === senderId) ?? (numbers.length === 1 ? numbers[0] : null);
+  const chooseSender = (id: string) => {
+    setSenderId(id);
+    try {
+      localStorage.setItem(SENDER_KEY, id);
+    } catch {
+      /* ignore */
+    }
+  };
   const [tab, setTab] = useState<Kind>("WORKOUT");
   // Rows the staff opened in WhatsApp but have not yet confirmed.
   const [opened, setOpened] = useState<Set<string>>(new Set());
@@ -66,10 +96,10 @@ export default function WhatsAppQueuePage() {
       fetch("/api/whatsapp/queue", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: item.kind, refId: item.refId, action }),
+        body: JSON.stringify({ kind: item.kind, refId: item.refId, action, senderId: sender?.id }),
         keepalive: true,
       }),
-    [],
+    [sender?.id],
   );
 
   // Coming back from WhatsApp (tab or app focus) asks "did you press Send?".
@@ -123,6 +153,27 @@ export default function WhatsAppQueuePage() {
         description="Tap Open WhatsApp and press Send there. When you come back, the app asks you to confirm. Only confirmed rows leave the list."
       />
 
+      {numbers.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">Send from</span>
+          <SelectNative value={sender?.id ?? ""} onChange={(e) => chooseSender(e.target.value)} className="w-64">
+            <option value="">Choose a WhatsApp number</option>
+            {numbers.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.label} ({n.phone})
+              </option>
+            ))}
+          </SelectNative>
+          <span className="text-xs text-muted-foreground">
+            WhatsApp links cannot pick the sender. Make sure this number is the one open in WhatsApp.
+          </span>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Add your WhatsApp numbers in Settings, Notifications, so each message records which number sent it.
+        </p>
+      )}
+
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Button
@@ -157,7 +208,7 @@ export default function WhatsAppQueuePage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {wasOpened && <Badge variant="secondary">Opened</Badge>}
-                    <Button asChild variant={wasOpened ? "outline" : "default"}>
+                    <Button asChild variant={wasOpened ? "outline" : "default"} className={numbers.length > 0 && !sender ? "pointer-events-none opacity-50" : ""}>
                       <a
                         href={item.link}
                         target="_blank"
@@ -185,7 +236,7 @@ export default function WhatsAppQueuePage() {
           <DialogHeader>
             <DialogTitle>Did you press Send for {confirming?.memberName}?</DialogTitle>
             <DialogDescription>
-              Check the WhatsApp chat with {confirming?.phone}. The message should show a tick. Only tap
+              Check the WhatsApp chat with {confirming?.phone}{sender ? ` on your ${sender.label} number` : ""}. The message should show a tick. Only tap
               Yes if it went out. Your name is saved with this confirmation.
             </DialogDescription>
           </DialogHeader>

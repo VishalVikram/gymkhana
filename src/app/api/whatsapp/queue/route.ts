@@ -8,6 +8,7 @@ import { successResponse } from "@/lib/api-response";
 import { requirePermission, PermissionError } from "@/lib/permissions";
 import { requireApiGymId } from "@/lib/api/gym-context";
 import { parseJsonBody } from "@/lib/security/parse-json-body";
+import { getWhatsAppNumbers } from "@/domains/communications/whatsapp-numbers";
 import {
   confirmQueueItemSent,
   getWhatsAppQueue,
@@ -21,6 +22,8 @@ const sentSchema = z.object({
   refId: z.string().min(1),
   /** OPENED: staff tapped Open WhatsApp. SENT: staff confirm they pressed Send. */
   action: z.enum(["OPENED", "SENT"]),
+  /** Id of the gym's WhatsApp number staff are sending from (Settings > WhatsApp numbers). */
+  senderId: z.string().optional(),
 });
 
 /** Messages staff still have to send by hand: due workout cards, renewal reminders, receipts. */
@@ -62,9 +65,10 @@ export async function POST(request: NextRequest) {
     if (gymId instanceof NextResponse) return gymId;
     const parsed = await parseJsonBody(request, sentSchema);
     if (!parsed.ok) return parsed.response;
-    const { kind, refId, action } = parsed.data;
+    const { kind, refId, action, senderId } = parsed.data;
     if (action === "OPENED") {
-      const ok = await recordQueueItemOpened(gymId, session.user.id, kind, refId);
+      const sender = senderId ? ((await getWhatsAppNumbers(gymId)).find((n) => n.id === senderId) ?? null) : null;
+      const ok = await recordQueueItemOpened(gymId, session.user.id, kind, refId, sender);
       if (!ok) return ApiErrors.notFound("Queue item");
       return successResponse({ opened: true });
     }

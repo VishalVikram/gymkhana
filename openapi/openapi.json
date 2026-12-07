@@ -3043,6 +3043,34 @@
         ]
       }
     },
+    "/settings/whatsapp-numbers": {
+      "get": {
+        "summary": "GET /settings/whatsapp-numbers",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "PUT /settings/whatsapp-numbers",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
     "/trainers/commissions": {
       "get": {
         "summary": "GET /trainers/commissions",

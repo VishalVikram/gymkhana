@@ -3,7 +3,7 @@
 Auto-generated route inventory (`npm run audit:api-routes`). Regenerate after API changes.
 
 **Generated:** 2026-12-07  
-**Routes:** 177 · **Migrated:** 148 · **Partial:** 29 · **Direct Prisma:** 0
+**Routes:** 178 · **Migrated:** 149 · **Partial:** 29 · **Direct Prisma:** 0
 
 Regenerate: `npm run audit:api-routes`
 
@@ -160,6 +160,7 @@ Regenerate: `npm run audit:api-routes`
 | `/api/settings/notifications` | admin | yes | yes | partial |
 | `/api/settings/session` | admin | yes | yes | partial |
 | `/api/settings/whatsapp-lifecycle-templates` | admin | no | yes | migrated |
+| `/api/settings/whatsapp-numbers` | admin | no | yes | migrated |
 | `/api/trainers/commissions` | trainers | yes | yes | partial |
 | `/api/trainers/leaderboard` | trainers | no | yes | migrated |
 | `/api/trials/active` | platform | no | yes | migrated |

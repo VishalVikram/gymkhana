@@ -230,6 +230,7 @@ export async function recordQueueItemOpened(
   userId: string,
   kind: QueueKind,
   refId: string,
+  sender: { id: string; label: string; phone: string } | null = null,
   now: Date = new Date(),
 ): Promise<boolean> {
   const row = await findRow(gymId, kind, refId);
@@ -241,7 +242,14 @@ export async function recordQueueItemOpened(
       phone: row.phone,
       message: `Opened in WhatsApp from the queue (${kind.toLowerCase()}), waiting for staff to confirm`,
       status: "PENDING",
-      metadata: { source: "whatsapp-queue", kind, refId, openedById: userId, openedAt: now.toISOString() },
+      metadata: {
+        source: "whatsapp-queue",
+        kind,
+        refId,
+        openedById: userId,
+        openedAt: now.toISOString(),
+        ...(sender ? { senderNumberId: sender.id, senderLabel: sender.label, senderPhone: sender.phone } : {}),
+      },
     },
   });
   return true;

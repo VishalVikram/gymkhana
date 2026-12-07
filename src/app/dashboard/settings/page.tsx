@@ -19,6 +19,7 @@ import { createLogger } from "@/lib/logger";
 import { LanguageSwitcher } from "@/components/i18n/locale-provider";
 import { ServicesCatalogCard } from "@/components/settings/ServicesCatalogCard";
 import { WhatsAppLifecycleTemplatesCard } from "@/components/settings/WhatsAppLifecycleTemplatesCard";
+import { WhatsAppNumbersCard } from "@/components/settings/WhatsAppNumbersCard";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { useActionQueue } from "@/hooks/use-action-queue";
 
@@ -553,6 +554,7 @@ export default function SettingsPage() {
               </Button>
             </CardContent>
           </Card>
+          <WhatsAppNumbersCard />
           <WhatsAppLifecycleTemplatesCard />
         </TabsContent>
 
