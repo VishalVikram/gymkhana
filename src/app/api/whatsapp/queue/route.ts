@@ -8,13 +8,19 @@ import { successResponse } from "@/lib/api-response";
 import { requirePermission, PermissionError } from "@/lib/permissions";
 import { requireApiGymId } from "@/lib/api/gym-context";
 import { parseJsonBody } from "@/lib/security/parse-json-body";
-import { getWhatsAppQueue, markQueueItemSent } from "@/domains/communications/whatsapp-queue";
+import {
+  confirmQueueItemSent,
+  getWhatsAppQueue,
+  recordQueueItemOpened,
+} from "@/domains/communications/whatsapp-queue";
 
 const logger = createLogger("api-whatsapp-queue");
 
 const sentSchema = z.object({
   kind: z.enum(["WORKOUT", "RENEWAL", "BILL"]),
   refId: z.string().min(1),
+  /** OPENED: staff tapped Open WhatsApp. SENT: staff confirm they pressed Send. */
+  action: z.enum(["OPENED", "SENT"]),
 });
 
 /** Messages staff still have to send by hand: due workout cards, renewal reminders, receipts. */
@@ -39,7 +45,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** Mark one queued message as sent. Any staff who can see members may do this. */
+/** Log that a queued message was opened in WhatsApp, or confirmed as sent. Staff who can see members may do both. */
 export async function POST(request: NextRequest) {
   const rl = withRateLimit(request, "strict");
   if (rl) return rl;
@@ -56,8 +62,17 @@ export async function POST(request: NextRequest) {
     if (gymId instanceof NextResponse) return gymId;
     const parsed = await parseJsonBody(request, sentSchema);
     if (!parsed.ok) return parsed.response;
-    const ok = await markQueueItemSent(gymId, parsed.data.kind, parsed.data.refId);
-    if (!ok) return ApiErrors.notFound("Queue item");
+    const { kind, refId, action } = parsed.data;
+    if (action === "OPENED") {
+      const ok = await recordQueueItemOpened(gymId, session.user.id, kind, refId);
+      if (!ok) return ApiErrors.notFound("Queue item");
+      return successResponse({ opened: true });
+    }
+    const result = await confirmQueueItemSent(gymId, session.user.id, kind, refId);
+    if (result === "not_found") return ApiErrors.notFound("Queue item");
+    if (result === "not_opened") {
+      return ApiErrors.badRequest("Open WhatsApp for this member first, then confirm.");
+    }
     return successResponse({ sent: true });
   } catch (error) {
     logger.error("Error marking queue item sent:", error as Error);

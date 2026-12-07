@@ -188,57 +188,110 @@ export async function getWhatsAppQueue(gymId: string, now: Date = new Date()): P
   return items;
 }
 
-/** Record that staff sent a queued message. Scoped to the gym. Returns false if the row is not found. */
-export async function markQueueItemSent(
-  gymId: string,
-  kind: QueueKind,
-  refId: string,
-  now: Date = new Date(),
-): Promise<boolean> {
-  let memberId: string | null = null;
-  let phone = "";
+/** How long after opening WhatsApp a row can still be confirmed as sent. */
+export const OPEN_CONFIRM_WINDOW_HOURS = 12;
+
+type RowInfo = { memberId: string; phone: string };
+
+async function findRow(gymId: string, kind: QueueKind, refId: string): Promise<RowInfo | null> {
   if (kind === "WORKOUT") {
     const card = await prisma.workoutCard.findFirst({
       where: { id: refId, gymId },
       select: { memberId: true, Member: { select: { phone: true } } },
     });
-    if (!card) return false;
-    await prisma.workoutCard.update({
-      where: { id: refId },
-      data: { lastSentAt: now, lastSendError: null },
-    });
-    memberId = card.memberId;
-    phone = card.Member.phone;
-  } else if (kind === "RENEWAL") {
-    const member = await prisma.member.findFirst({
+    return card ? { memberId: card.memberId, phone: card.Member.phone } : null;
+  }
+  if (kind === "RENEWAL") {
+    const m = await prisma.member.findFirst({
       where: { id: refId, gymId, deletedAt: null },
       select: { id: true, phone: true },
     });
-    if (!member) return false;
-    await prisma.member.update({ where: { id: refId }, data: { lastReminderSentAt: now } });
-    memberId = member.id;
-    phone = member.phone;
-  } else {
-    const bill = await prisma.bill.findFirst({
-      where: { id: refId, gymId, deletedAt: null },
-      select: { memberId: true, Member: { select: { phone: true } } },
-    });
-    if (!bill) return false;
-    await prisma.bill.update({ where: { id: refId }, data: { billSentAt: now } });
-    memberId = bill.memberId;
-    phone = bill.Member.phone;
+    return m ? { memberId: m.id, phone: m.phone } : null;
   }
+  const bill = await prisma.bill.findFirst({
+    where: { id: refId, gymId, deletedAt: null },
+    select: { memberId: true, Member: { select: { phone: true } } },
+  });
+  return bill ? { memberId: bill.memberId, phone: bill.Member.phone } : null;
+}
 
+const rowFilter = (kind: QueueKind, refId: string) => [
+  { metadata: { path: ["source"], equals: "whatsapp-queue" } },
+  { metadata: { path: ["kind"], equals: kind } },
+  { metadata: { path: ["refId"], equals: refId } },
+];
+
+/**
+ * Step 1: staff tapped Open WhatsApp. WhatsApp itself cannot tell us whether the message was
+ * sent, so we log who opened it and when. Confirming later needs this record.
+ */
+export async function recordQueueItemOpened(
+  gymId: string,
+  userId: string,
+  kind: QueueKind,
+  refId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const row = await findRow(gymId, kind, refId);
+  if (!row) return false;
   await prisma.messageLog.create({
     data: {
       gymId,
-      memberId,
-      phone,
-      message: `Sent by hand from the WhatsApp queue (${kind.toLowerCase()})`,
-      status: "SENT",
-      sentAt: now,
-      metadata: { source: "whatsapp-queue", kind, refId },
+      memberId: row.memberId,
+      phone: row.phone,
+      message: `Opened in WhatsApp from the queue (${kind.toLowerCase()}), waiting for staff to confirm`,
+      status: "PENDING",
+      metadata: { source: "whatsapp-queue", kind, refId, openedById: userId, openedAt: now.toISOString() },
     },
   });
   return true;
+}
+
+export type ConfirmResult = "ok" | "not_found" | "not_opened";
+
+/**
+ * Step 2: staff confirm they pressed Send. Only allowed after Open WhatsApp was tapped for this
+ * row in the last 12 hours. Records who confirmed. This is still a staff statement, not proof.
+ */
+export async function confirmQueueItemSent(
+  gymId: string,
+  userId: string,
+  kind: QueueKind,
+  refId: string,
+  now: Date = new Date(),
+): Promise<ConfirmResult> {
+  const row = await findRow(gymId, kind, refId);
+  if (!row) return "not_found";
+
+  const opened = await prisma.messageLog.findFirst({
+    where: {
+      gymId,
+      status: "PENDING",
+      createdAt: { gte: new Date(now.getTime() - OPEN_CONFIRM_WINDOW_HOURS * 60 * 60 * 1000) },
+      AND: rowFilter(kind, refId),
+    },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, metadata: true },
+  });
+  if (!opened) return "not_opened";
+
+  if (kind === "WORKOUT") {
+    await prisma.workoutCard.update({ where: { id: refId }, data: { lastSentAt: now, lastSendError: null } });
+  } else if (kind === "RENEWAL") {
+    await prisma.member.update({ where: { id: refId }, data: { lastReminderSentAt: now } });
+  } else {
+    await prisma.bill.update({ where: { id: refId }, data: { billSentAt: now } });
+  }
+
+  const meta = (opened.metadata && typeof opened.metadata === "object" ? opened.metadata : {}) as Record<string, unknown>;
+  await prisma.messageLog.update({
+    where: { id: opened.id },
+    data: {
+      status: "SENT",
+      sentAt: now,
+      message: `Sent by hand from the WhatsApp queue (${kind.toLowerCase()}), confirmed by staff`,
+      metadata: { ...meta, confirmedById: userId, confirmedAt: now.toISOString() },
+    },
+  });
+  return "ok";
 }

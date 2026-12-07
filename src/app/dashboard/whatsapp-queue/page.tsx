@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { Check, MessageCircle } from "lucide-react";
@@ -8,6 +8,14 @@ import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-heade
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type Kind = "WORKOUT" | "RENEWAL" | "BILL";
 type Item = {
@@ -38,6 +46,10 @@ export default function WhatsAppQueuePage() {
   const [tab, setTab] = useState<Kind>("WORKOUT");
   // Rows the staff opened in WhatsApp but have not yet confirmed.
   const [opened, setOpened] = useState<Set<string>>(new Set());
+  // The row staff just opened in WhatsApp. When they come back to this tab we ask them to confirm.
+  const [confirming, setConfirming] = useState<Item | null>(null);
+  const awaiting = useRef<Item | null>(null);
+  const [busy, setBusy] = useState(false);
   const [sentCount, setSentCount] = useState<Record<Kind, number>>({ WORKOUT: 0, RENEWAL: 0, BILL: 0 });
 
   const items = useMemo(() => data?.items ?? [], [data?.items]);
@@ -49,30 +61,66 @@ export default function WhatsAppQueuePage() {
   const rows = items.filter((i) => i.kind === tab);
   const keyOf = (i: Item) => `${i.kind}:${i.refId}`;
 
-  async function markSent(item: Item) {
-    const res = await fetch("/api/whatsapp/queue", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: item.kind, refId: item.refId }),
-    });
-    if (!res.ok) {
-      toast.error(`Could not mark ${item.memberName} as sent`);
-      return;
+  const post = useCallback(
+    (item: Item, action: "OPENED" | "SENT") =>
+      fetch("/api/whatsapp/queue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: item.kind, refId: item.refId, action }),
+        keepalive: true,
+      }),
+    [],
+  );
+
+  // Coming back from WhatsApp (tab or app focus) asks "did you press Send?".
+  useEffect(() => {
+    const onBack = () => {
+      if (document.visibilityState === "visible" && awaiting.current) {
+        setConfirming(awaiting.current);
+        awaiting.current = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    return () => {
+      document.removeEventListener("visibilitychange", onBack);
+      window.removeEventListener("focus", onBack);
+    };
+  }, []);
+
+  function onOpen(item: Item) {
+    setOpened((s) => new Set(s).add(keyOf(item)));
+    awaiting.current = item;
+    void post(item, "OPENED").catch(() => toast.error("Could not log that WhatsApp was opened"));
+  }
+
+  async function confirmSent(item: Item) {
+    setBusy(true);
+    try {
+      const res = await post(item, "SENT");
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast.error(body?.error?.message ?? `Could not confirm ${item.memberName}`);
+        return;
+      }
+      setSentCount((c) => ({ ...c, [item.kind]: c[item.kind] + 1 }));
+      setOpened((s) => {
+        const next = new Set(s);
+        next.delete(keyOf(item));
+        return next;
+      });
+      setConfirming(null);
+      await mutate();
+    } finally {
+      setBusy(false);
     }
-    setSentCount((c) => ({ ...c, [item.kind]: c[item.kind] + 1 }));
-    setOpened((s) => {
-      const next = new Set(s);
-      next.delete(keyOf(item));
-      return next;
-    });
-    await mutate();
   }
 
   return (
     <div className="space-y-6">
       <DashboardPageHeader
         title="WhatsApp queue"
-        description="Tap Open WhatsApp, press Send in WhatsApp, come back and tap Mark sent. Sent rows leave the list."
+        description="Tap Open WhatsApp and press Send there. When you come back, the app asks you to confirm. Only confirmed rows leave the list."
       />
 
       <div className="flex flex-wrap gap-2">
@@ -114,15 +162,15 @@ export default function WhatsAppQueuePage() {
                         href={item.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => setOpened((s) => new Set(s).add(keyOf(item)))}
+                        onClick={() => onOpen(item)}
                       >
                         <MessageCircle className="h-4 w-4 mr-1" />
                         Open WhatsApp
                       </a>
                     </Button>
-                    <Button variant="outline" onClick={() => markSent(item)}>
+                    <Button variant="outline" disabled={!wasOpened} onClick={() => setConfirming(item)}>
                       <Check className="h-4 w-4 mr-1" />
-                      Mark sent
+                      Confirm sent
                     </Button>
                   </div>
                 </CardContent>
@@ -131,6 +179,26 @@ export default function WhatsAppQueuePage() {
           })}
         </div>
       )}
+
+      <Dialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Did you press Send for {confirming?.memberName}?</DialogTitle>
+            <DialogDescription>
+              Check the WhatsApp chat with {confirming?.phone}. The message should show a tick. Only tap
+              Yes if it went out. Your name is saved with this confirmation.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirming(null)}>
+              No, not sent yet
+            </Button>
+            <Button disabled={busy} onClick={() => confirming && confirmSent(confirming)}>
+              {busy ? "Saving..." : "Yes, I sent it"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
