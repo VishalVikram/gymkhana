@@ -10,10 +10,14 @@ const mutatingBodySchema = z.object({
   amount: z.union([z.string(), z.number()]).optional(),
   paymentDate: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date").optional(),
   method: z.string().optional(),
-  vendor: z.string().optional(),
-  reference: z.string().optional(),
-  notes: z.string().optional(),
-  nextDueDate: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date").optional(),
+  // The edit form sends null for fields the user left empty, so accept null as well as missing.
+  vendor: z.string().nullish(),
+  reference: z.string().nullish(),
+  notes: z.string().nullish(),
+  nextDueDate: z
+    .string()
+    .refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Invalid date")
+    .nullish(),
 }).passthrough();
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";

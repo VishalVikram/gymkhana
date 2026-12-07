@@ -33,6 +33,8 @@ interface User {
   name: string;
   role: "ADMIN" | "SUB_ADMIN";
   isActive: boolean;
+  isTrainer?: boolean;
+  commissionRate?: number | string | null;
   mustChangePassword?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -92,6 +94,8 @@ export default function EmployeesPage() {
     name: "",
     role: "SUB_ADMIN" as "ADMIN" | "SUB_ADMIN",
     isActive: true,
+    isTrainer: false,
+    commissionRate: "",
   });
   const [submitting, setSubmitting] = useState(false);
   const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
@@ -132,6 +136,8 @@ export default function EmployeesPage() {
         name: user.name,
         role: user.role,
         isActive: user.isActive,
+        isTrainer: Boolean(user.isTrainer),
+        commissionRate: user.commissionRate != null ? String(user.commissionRate) : "",
       });
     } else {
       setEditingUser(null);
@@ -141,6 +147,8 @@ export default function EmployeesPage() {
         name: "",
         role: "SUB_ADMIN",
         isActive: true,
+        isTrainer: false,
+        commissionRate: "",
       });
     }
     setGeneratedPassword(null);
@@ -163,7 +171,13 @@ export default function EmployeesPage() {
       const method = editingUser ? "PUT" : "POST";
 
       // If editing and password is empty, don't send it
-      const submitData: Record<string, unknown> = { ...formData };
+      const submitData: Record<string, unknown> = {
+        ...formData,
+        commissionRate:
+          formData.isTrainer && formData.commissionRate !== ""
+            ? Number(formData.commissionRate)
+            : null,
+      };
       if (editingUser && !submitData.password) {
         delete submitData.password;
       }
@@ -540,6 +554,43 @@ export default function EmployeesPage() {
                     Active
                   </label>
                 </div>
+
+                <div className="flex items-center">
+                  <CheckboxInput
+                    id="isTrainer"
+                    checked={formData.isTrainer}
+                    onChange={(e) =>
+                      setFormData({ ...formData, isTrainer: e.target.checked })
+                    }
+                    className="h-4 w-4 text-primary focus:ring-ring border-border rounded"
+                  />
+                  <label htmlFor="isTrainer" className="ml-2 block text-sm text-foreground">
+                    This person is a trainer
+                  </label>
+                </div>
+
+                {formData.isTrainer && (
+                  <div>
+                    <label
+                      htmlFor="commissionRate"
+                      className="block text-sm font-medium text-foreground mb-1"
+                    >
+                      Commission rate (%)
+                    </label>
+                    <Input
+                      id="commissionRate"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={formData.commissionRate}
+                      onChange={(e) =>
+                        setFormData({ ...formData, commissionRate: e.target.value })
+                      }
+                      placeholder="Example: 10"
+                    />
+                  </div>
+                )}
               </div>
 
 

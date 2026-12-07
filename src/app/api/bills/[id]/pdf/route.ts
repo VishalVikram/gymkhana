@@ -48,14 +48,15 @@ export async function GET(
   })();
 
   const total = Number(bill.subscriptionFee ?? bill.amount ?? 0) + Number(bill.tax ?? 0) - Number(bill.discountAmount ?? 0);
-  const symbol = bill.Gym.currencyCode === "USD" ? "$" : "₹";
+  // Helvetica in a PDF has no rupee glyph, so print "Rs " instead.
+  const symbol = bill.Gym.currencyCode === "USD" ? "$" : "Rs ";
 
   const lines = [
     `Invoice ${bill.billNumber}`,
     `Gym: ${bill.Gym.name}`,
     `Member: ${bill.Member.name} (${bill.Member.id})`,
     `Status: ${bill.status}`,
-    `Period: ${bill.validFrom.toISOString().split("T")[0]} – ${bill.validTo.toISOString().split("T")[0]}`,
+    `Period: ${bill.validFrom.toISOString().split("T")[0]} to ${bill.validTo.toISOString().split("T")[0]}`,
     `Subtotal: ${symbol}${Number(bill.subscriptionFee ?? bill.amount ?? 0)}`,
     `Tax: ${symbol}${Number(bill.tax ?? 0)}`,
     `Discount: ${symbol}${Number(bill.discountAmount ?? 0)}`,
@@ -67,26 +68,32 @@ export async function GET(
     ...(Array.isArray(workoutPlan) ? workoutPlan.map((w: string) => `- ${w}`) : []),
   ];
 
-  const pdfBody = `%PDF-1.4
-1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
-4 0 obj<</Length ${lines.join("\\n").length + 50}>>stream
-BT /F1 12 Tf 50 740 Td (${lines.join(") Tj T* (")}) Tj ET
-endstream endobj
-5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
-xref
-0 6
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000270 00000 n 
-0000000500 00000 n 
-trailer<</Size 6/Root 1 0 R>>
-startxref
-580
-%%EOF`;
+  const escapePdfText = (t: string) =>
+    t.replace(/[^\x20-\x7E]/g, "?").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  // 14 TL sets the line spacing that T* uses; without it every line prints on the same row.
+  const content = `BT /F1 12 Tf 14 TL 50 740 Td ${lines
+    .map((l) => `(${escapePdfText(l)}) Tj T*`)
+    .join(" ")} ET`;
+
+  const objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+    `<</Length ${content.length}>>\nstream\n${content}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ];
+  let pdfBody = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(pdfBody.length);
+    pdfBody += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefStart = pdfBody.length;
+  pdfBody += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.forEach((o) => {
+    pdfBody += `${String(o).padStart(10, "0")} 00000 n \n`;
+  });
+  pdfBody += `trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xrefStart}\n%%EOF`;
 
   return new NextResponse(pdfBody, {
     headers: {

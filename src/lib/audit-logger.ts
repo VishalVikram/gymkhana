@@ -15,6 +15,7 @@ const logger = createLogger("lib-audit-logger.ts");
 export type AuditAction = 
   | "member_created"
   | "member_updated"
+  | "member_deleted"
   | "member_status_changed"
   | "membership_created"
   | "membership_extended"
@@ -37,6 +38,34 @@ export interface AuditMetadata {
   [key: string]: any;
 }
 
+async function resolveAuditGymId(
+  entityType: string,
+  entityId: string,
+  metadata?: AuditMetadata
+): Promise<string | undefined> {
+  try {
+    const memberIdFromMeta =
+      metadata && typeof metadata.memberId === "string" ? metadata.memberId : undefined;
+    if (entityType === "Member") {
+      const row = await prisma.member.findUnique({ where: { id: entityId }, select: { gymId: true } });
+      if (row) return row.gymId;
+    } else if (entityType === "Membership") {
+      const row = await prisma.membership.findUnique({ where: { id: entityId }, select: { gymId: true } });
+      if (row) return row.gymId;
+    } else if (entityType === "Payment") {
+      const row = await prisma.payment.findUnique({ where: { id: entityId }, select: { gymId: true } });
+      if (row) return row.gymId;
+    }
+    if (memberIdFromMeta) {
+      const row = await prisma.member.findUnique({ where: { id: memberIdFromMeta }, select: { gymId: true } });
+      if (row) return row.gymId;
+    }
+  } catch {
+    // Logging must never break the action being logged.
+  }
+  return undefined;
+}
+
 /**
  * Log an action to the audit trail
  */
@@ -48,8 +77,12 @@ export async function logAction(
   metadata?: AuditMetadata
 ): Promise<void> {
   try {
+    // The Action Logs list filters by gym, so an entry without a gymId never shows up.
+    // When the caller leaves it out, look it up from the record being logged.
     const gymId =
-      metadata && typeof metadata.gymId === "string" ? metadata.gymId : undefined;
+      metadata && typeof metadata.gymId === "string"
+        ? metadata.gymId
+        : await resolveAuditGymId(entityType, entityId, metadata);
     await prisma.auditLog.create({
       data: {
         userId,

@@ -6,6 +6,7 @@ import type { MemberDTO, MemberStatusValue, UpdateMemberInput } from "../types";
 import { ApiErrors, getErrorMessage } from "@/lib/api-handler";
 import { MemberProtectionError, logMemberModification } from "@/lib/member-protection";
 import { BusinessRuleViolation } from "@/lib/crud-business-validation";
+import { logAction } from "@/lib/audit-logger";
 
 const updateMemberBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -68,6 +69,11 @@ export async function updateMemberHandler(
         userName: "Staff",
         timestamp: new Date(),
         changes,
+      });
+      await logAction(ctx.userId, "member_updated", "Member", member.id, {
+        gymId: ctx.gymId,
+        name: member.name,
+        fields: Object.keys(changes),
       });
     }
 

@@ -1,3 +1,4 @@
+import { toSalaryDto } from "@/domains/finance/salary-dto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { PaymentMethod, Prisma } from "@prisma/client";
@@ -94,6 +95,7 @@ export async function listSalariesHandler(request: NextRequest) {
           select: {
             id: true,
             name: true,
+            email: true,
             role: true,
           },
         },
@@ -143,7 +145,7 @@ export async function listSalariesHandler(request: NextRequest) {
     });
 
     return cachedJson({
-      salaries,
+      salaries: salaries.map(toSalaryDto),
       stats: {
         total: stats._sum.amount || 0,
         count: stats._count.id || 0,
@@ -214,6 +216,7 @@ export async function createSalaryHandler(request: NextRequest) {
           select: {
             id: true,
             name: true,
+            email: true,
             role: true,
           },
         },
@@ -226,7 +229,7 @@ export async function createSalaryHandler(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(salary, { status: 201 });
+    return NextResponse.json(toSalaryDto(salary), { status: 201 });
   } catch (error) {
     logger.error("Error creating salary:", error as Error);
     return ApiErrors.internal("Failed to create salary");

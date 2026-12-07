@@ -42,6 +42,7 @@ export async function GET(
             id: true,
             name: true,
             phone: true,
+            email: true,
           },
         },
         User: {
@@ -52,11 +53,12 @@ export async function GET(
       },
     });
 
-    if (!resourceBelongsToGym(bill, gymId)) {
+    if (!bill || !resourceBelongsToGym(bill, gymId)) {
       return ApiErrors.notFound("Bill");
     }
 
-    return NextResponse.json(bill);
+    // The pages read `member` and `generatedBy`; keep Member and User for older callers.
+    return NextResponse.json({ ...bill, member: { ...bill.Member, externalId: null }, generatedBy: bill.User });
   } catch (error) {
     logger.error("Error fetching bill:", error as Error);
     return ApiErrors.internal("Failed to fetch bill");

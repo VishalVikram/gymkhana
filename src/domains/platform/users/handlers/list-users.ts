@@ -51,6 +51,8 @@ export async function listUsersHandler(request: NextRequest) {
         name: true,
         role: true,
         isActive: true,
+        isTrainer: true,
+        commissionRate: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -86,8 +88,10 @@ export async function createUserHandler(request: NextRequest) {
       name?: string;
       role?: Role;
       isActive?: boolean;
+      isTrainer?: boolean;
+      commissionRate?: number | null;
     };
-    const { contactNumber, name, role, isActive = true } = body;
+    const { contactNumber, name, role, isActive = true, isTrainer = false, commissionRate } = body;
 
     if (!contactNumber || !name) {
       return ApiErrors.validationError("Contact number and name are required");
@@ -118,6 +122,8 @@ export async function createUserHandler(request: NextRequest) {
         name,
         role: role || Role.SUB_ADMIN,
         isActive,
+        isTrainer,
+        commissionRate: isTrainer && typeof commissionRate === "number" ? commissionRate : null,
         accountId,
         AccountMembership: {
           create: {
@@ -133,6 +139,8 @@ export async function createUserHandler(request: NextRequest) {
         name: true,
         role: true,
         isActive: true,
+        isTrainer: true,
+        commissionRate: true,
         mustChangePassword: true,
         createdAt: true,
         updatedAt: true,

@@ -13,7 +13,7 @@ export const VALIDATION_RULES = Object.freeze({
   }),
   AMOUNT: Object.freeze({
     MIN: 100,
-    MAX: 50000,
+    MAX: 500000,
     DECIMAL_PLACES: 2,
   }),
 });

@@ -88,7 +88,7 @@ export async function handleAssistantChat(request: Request): Promise<NextRespons
         reply: fallback.text,
         mode: fallback.mode,
         keySource: "none",
-        hint: "Configure FITNESS360_AI_API_KEY on the server or add your Groq key in Fitness360 AI settings.",
+        hint: "The AI assistant is not set up yet. Ask your admin to connect it, or add your own Groq key in AI settings.",
       } satisfies AssistantChatResponse);
     }
 
@@ -115,7 +115,7 @@ export async function handleAssistantChat(request: Request): Promise<NextRespons
       hint:
         source === "byok"
           ? "Groq returned an error — showing quick answers. Check your key at console.groq.com or try FITNESS360_AI_MODEL=qwen/qwen3-32b."
-          : "AI provider error — showing quick answers. Check FITNESS360_AI_API_KEY and FITNESS360_AI_MODEL on the server.",
+          : "The AI assistant could not answer right now. Showing quick answers instead.",
     } satisfies AssistantChatResponse);
   }
 }

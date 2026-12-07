@@ -34,7 +34,7 @@ export async function buildMemberOpportunityInput(
 
   const latestMembership = member.Membership[0];
   const daysToExpiry = latestMembership
-    ? -daysFromTodayIST(toDateOnlyIST(latestMembership.endDate))
+    ? daysFromTodayIST(toDateOnlyIST(latestMembership.endDate))
     : 999;
 
   const membershipValue = latestMembership ? Number(latestMembership.amount) : 0;

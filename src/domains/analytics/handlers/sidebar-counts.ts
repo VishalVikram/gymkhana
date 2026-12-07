@@ -30,9 +30,9 @@ export async function sidebarCountsHandler(request: NextRequest) {
     const nextMonthStart = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
     const [totalMembers, activeMembers, payments, pendingTasks] = await Promise.all([
-      prisma.member.count({ where: { gymId } }),
+      prisma.member.count({ where: { gymId, deletedAt: null } }),
       prisma.member.count({
-        where: { gymId, Membership: { some: { endDate: { gte: today } } } },
+        where: { gymId, deletedAt: null, Membership: { some: { endDate: { gte: today } } } },
       }),
       prisma.payment.aggregate({
         where: { gymId, receivedAt: { gte: monthStart, lt: nextMonthStart } },

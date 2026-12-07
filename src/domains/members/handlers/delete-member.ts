@@ -5,6 +5,7 @@ import type { MemberDTO } from "../types";
 import { ApiErrors, getErrorMessage } from "@/lib/api-handler";
 import { MemberProtectionError } from "@/lib/member-protection";
 import { logMemberModification } from "@/lib/member-protection";
+import { logAction } from "@/lib/audit-logger";
 
 export async function deleteMemberHandler(
   req: NextRequest,
@@ -28,6 +29,10 @@ export async function deleteMemberHandler(
       userId: ctx.userId,
       userName: "Staff",
       timestamp: new Date(),
+    });
+    await logAction(ctx.userId, "member_deleted", "Member", member.id, {
+      gymId: ctx.gymId,
+      name: member.name,
     });
 
     return NextResponse.json({ message: "Member deleted successfully" });

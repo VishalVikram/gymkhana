@@ -29,6 +29,7 @@ export async function listLeads(
   return prisma.lead.findMany({
     where: {
       gymId,
+      deletedAt: null,
       ...(filters?.status ? { status: filters.status } : {}),
     },
     orderBy: [{ followUpAt: "asc" }, { createdAt: "desc" }],
@@ -155,6 +156,7 @@ export async function listLeadsDueForFollowUp(gymId: string) {
   return prisma.lead.findMany({
     where: {
       gymId,
+      deletedAt: null,
       status: { in: ["NEW", "CONTACTED", "TRIAL_SCHEDULED"] },
       followUpAt: { lte: now },
     },

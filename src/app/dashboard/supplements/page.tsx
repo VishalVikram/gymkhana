@@ -18,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { DEFAULT_SUPPLEMENT_HSN } from "@/lib/commerce/gst";
 import { APP_NAME } from "@/lib/site-config";
+import { SelectNative } from "@/components/ui/select-native";
+import { toast } from "sonner";
 
 const fetcher = (url: string) =>
   fetch(url).then((r) => {
@@ -65,6 +67,13 @@ export default function SupplementsPage() {
   const [refUrl, setRefUrl] = useState<Record<string, string>>({});
   const [selectedLines, setSelectedLines] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [saleProductId, setSaleProductId] = useState("");
+  const [saleMemberId, setSaleMemberId] = useState("");
+  const [saleQty, setSaleQty] = useState("1");
+  const { data: membersData } = useSWR<{ members?: { id: string; name: string }[] }>(
+    "/api/members?status=ACTIVE",
+    fetcher,
+  );
 
   const products = productsData?.products?.filter(
     (p) => true,
@@ -107,6 +116,53 @@ export default function SupplementsPage() {
       });
       setNewName("");
       setNewPrice("");
+      await mutateProducts();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const recordSale = async () => {
+    if (!saleProductId) {
+      toast.error("Choose a product first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/commerce/order-lines", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: saleProductId,
+          memberId: saleMemberId || undefined,
+          quantity: Math.max(1, Math.floor(Number(saleQty) || 1)),
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Could not record the sale");
+        return;
+      }
+      toast.success("Sale recorded. Tick it below to put it on a GST invoice.");
+      setSaleQty("1");
+      await mutateLines();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeProduct = async (productId: string, productName: string) => {
+    if (!window.confirm(`Remove "${productName}" from the product list?`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/commerce/products/${productId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: false }),
+      });
+      if (!res.ok) {
+        toast.error("Could not remove the product");
+        return;
+      }
       await mutateProducts();
     } finally {
       setBusy(false);
@@ -240,7 +296,18 @@ export default function SupplementsPage() {
                 <li key={p.id} className="border rounded-lg p-3 space-y-2">
                   <div className="flex justify-between gap-2">
                     <span className="font-medium">{p.name}</span>
-                    <span>{formatCurrency(Number(p.priceInr))}</span>
+                    <span className="flex items-center gap-2">
+                      {formatCurrency(Number(p.priceInr))}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => removeProduct(p.id, p.name)}
+                      >
+                        Remove
+                      </Button>
+                    </span>
                   </div>
                   <div className="flex gap-2 flex-wrap text-xs">
                     <Badge variant="outline">HSN {p.hsnCode ?? "—"}</Badge>
@@ -307,10 +374,37 @@ export default function SupplementsPage() {
             </Button>
           </CardHeader>
           <CardContent>
+            <div className="mb-4 grid grid-cols-1 gap-2 rounded-lg border p-3 md:grid-cols-4">
+              <SelectNative value={saleProductId} onChange={(e) => setSaleProductId(e.target.value)}>
+                <option value="">Choose a product</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({formatCurrency(Number(p.priceInr))})
+                  </option>
+                ))}
+              </SelectNative>
+              <SelectNative value={saleMemberId} onChange={(e) => setSaleMemberId(e.target.value)}>
+                <option value="">Walk-in (no member)</option>
+                {(membersData?.members ?? []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </SelectNative>
+              <Input
+                type="number"
+                min={1}
+                value={saleQty}
+                onChange={(e) => setSaleQty(e.target.value)}
+                aria-label="Quantity"
+              />
+              <Button type="button" disabled={busy} onClick={recordSale}>
+                Record sale
+              </Button>
+            </div>
             {lines.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No pending lines. Record an order via API or agent tool{" "}
-                <code className="text-xs">createOrderLine</code>.
+                No pending sales. Use the form above to record one.
               </p>
             ) : (
               <ul className="space-y-2">

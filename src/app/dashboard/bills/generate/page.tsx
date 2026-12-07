@@ -174,7 +174,7 @@ export default function GenerateBillPage() {
             Generate New Bill
           </h1>
           <p className="text-sm text-muted-foreground mt-1 font-medium">
-            Create a receipt for Gym Khana member
+            Create a receipt for a Bhoomi Fitness member
           </p>
         </div>
       </div>

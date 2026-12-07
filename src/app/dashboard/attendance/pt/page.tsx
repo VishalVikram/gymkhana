@@ -108,6 +108,21 @@ export default function PtAttendancePage() {
                   <TableCell>
                     <span className="text-lg font-semibold">{i.attendedDays}</span>
                     <span className="text-muted-foreground"> of {i.totalDays}</span>
+                    <div
+                      className="mt-1 h-2 w-36 overflow-hidden rounded-full bg-muted"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={i.totalDays}
+                      aria-valuenow={i.attendedDays}
+                      aria-label={`${i.attendedDays} of ${i.totalDays} days attended`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{
+                          width: `${i.totalDays > 0 ? Math.min(100, Math.round((i.attendedDays / i.totalDays) * 100)) : 0}%`,
+                        }}
+                      />
+                    </div>
                   </TableCell>
                   <TableCell>
                     {i.status === "ENDED" ? (
