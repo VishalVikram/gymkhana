@@ -26,6 +26,13 @@ type CardItem = {
   lastSendError: string | null;
 };
 
+function cardLengthLabel(c: { period: "WEEKLY" | "MONTHLY"; startDate: string; endDate: string }): string {
+  const days = Math.round((Date.parse(c.endDate) - Date.parse(c.startDate)) / 86400000) + 1;
+  if (c.period === "MONTHLY") return "Monthly card";
+  if (days === 7) return "Weekly card";
+  return days === 1 ? "1 day card" : `${days} day card`;
+}
+
 const unwrap = async (res: Response) => {
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -89,7 +96,7 @@ export default function MemberWorkoutCardsPage() {
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{c.title}</span>
-          <Badge variant="secondary">{c.period === "WEEKLY" ? "Weekly card" : "Monthly card"}</Badge>
+          <Badge variant="secondary">{cardLengthLabel(c)}</Badge>
           <Badge variant="outline">{c.frequency === "DAILY" ? "Sent daily" : "Sent weekly"}</Badge>
           {c.lastSendError && <Badge variant="destructive" title={c.lastSendError}>Last send failed</Badge>}
         </div>

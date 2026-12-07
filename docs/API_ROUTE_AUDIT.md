@@ -2,8 +2,8 @@
 
 Auto-generated route inventory (`npm run audit:api-routes`). Regenerate after API changes.
 
-**Generated:** 2026-12-05  
-**Routes:** 176 · **Migrated:** 147 · **Partial:** 29 · **Direct Prisma:** 0
+**Generated:** 2026-12-07  
+**Routes:** 178 · **Migrated:** 149 · **Partial:** 29 · **Direct Prisma:** 0
 
 Regenerate: `npm run audit:api-routes`
 
@@ -160,6 +160,7 @@ Regenerate: `npm run audit:api-routes`
 | `/api/settings/notifications` | admin | yes | yes | partial |
 | `/api/settings/session` | admin | yes | yes | partial |
 | `/api/settings/whatsapp-lifecycle-templates` | admin | no | yes | migrated |
+| `/api/settings/whatsapp-numbers` | admin | no | yes | migrated |
 | `/api/trainers/commissions` | trainers | yes | yes | partial |
 | `/api/trainers/leaderboard` | trainers | no | yes | migrated |
 | `/api/trials/active` | platform | no | yes | migrated |
@@ -175,6 +176,7 @@ Regenerate: `npm run audit:api-routes`
 | `/api/whatsapp/health` | communications | no | yes | migrated |
 | `/api/whatsapp/initialize` | communications | no | yes | migrated |
 | `/api/whatsapp/member/[phone]` | communications | no | yes | migrated |
+| `/api/whatsapp/queue` | communications | no | yes | migrated |
 | `/api/whatsapp/send` | communications | no | yes | migrated |
 | `/api/whatsapp/send-template` | communications | no | yes | migrated |
 | `/api/whatsapp/status` | communications | no | yes | migrated |

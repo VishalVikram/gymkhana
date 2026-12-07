@@ -157,3 +157,19 @@ describe("summarizeMemberCards", () => {
     expect(s.updatedTill).toBe("2026-12-22");
   });
 });
+
+describe("cardEndDateFor", () => {
+  const { cardEndDateFor } = jest.requireActual("../workout-cards") as typeof import("../workout-cards");
+
+  it("ends a 1 day card on its start date", () => {
+    expect(cardEndDateFor(d("2026-12-07"), "WEEKLY" as never, 1).toISOString().slice(0, 10)).toBe("2026-12-07");
+  });
+
+  it("ends a 14 day card 13 days after the start", () => {
+    expect(cardEndDateFor(d("2026-12-07"), "WEEKLY" as never, 14).toISOString().slice(0, 10)).toBe("2026-12-20");
+  });
+
+  it("falls back to the period when no duration is given", () => {
+    expect(cardEndDateFor(d("2026-12-07"), "WEEKLY" as never).toISOString().slice(0, 10)).toBe("2026-12-13");
+  });
+});
