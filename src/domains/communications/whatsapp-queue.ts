@@ -12,6 +12,7 @@ import {
   todaysSection,
 } from "@/domains/fitness/workout-cards";
 import { WorkoutCardFrequency } from "@prisma/client";
+import { recordCommunicationEvent } from "@/domains/communications/communication-ledger";
 
 export type QueueKind = "WORKOUT" | "RENEWAL" | "BILL";
 
@@ -255,6 +256,12 @@ export async function recordQueueItemOpened(
   return true;
 }
 
+const QUEUE_TEMPLATE: Record<QueueKind, string> = {
+  WORKOUT: "workout_card",
+  RENEWAL: "renewal_reminder",
+  BILL: "bill_receipt",
+};
+
 export type ConfirmResult = "ok" | "not_found" | "not_opened";
 
 /**
@@ -300,6 +307,19 @@ export async function confirmQueueItemSent(
       message: `Sent by hand from the WhatsApp queue (${kind.toLowerCase()}), confirmed by staff`,
       metadata: { ...meta, confirmedById: userId, confirmedAt: now.toISOString() },
     },
+  });
+  // The WhatsApp send log reads the communication ledger. Without this row a card showed
+  // "Last sent" while the log stayed empty. provider "manual" marks it as sent by hand.
+  await recordCommunicationEvent({
+    gymId,
+    memberId: row.memberId,
+    channel: "WHATSAPP",
+    templateId: QUEUE_TEMPLATE[kind],
+    message: `Sent by hand from the WhatsApp queue (${kind.toLowerCase()}), confirmed by staff`,
+    status: "SENT",
+    provider: "manual",
+    legacySource: "whatsapp-queue",
+    legacyId: opened.id,
   });
   return "ok";
 }

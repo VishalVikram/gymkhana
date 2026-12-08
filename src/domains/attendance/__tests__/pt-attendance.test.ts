@@ -52,6 +52,7 @@ describe("PT attendance", () => {
       status: "ACTIVE",
       totalDays: 30,
       attendedDays: 2,
+      remainingDays: 28,
       daysLeft: 18,
       startDate: "2026-11-23",
       endDate: "2026-12-22",

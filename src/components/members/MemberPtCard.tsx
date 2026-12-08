@@ -16,6 +16,7 @@ type PtItem = {
   status: "ACTIVE" | "UPCOMING" | "ENDED";
   totalDays: number;
   attendedDays: number;
+  remainingDays: number;
   daysLeft: number;
 };
 type PlanItem = { id: string; name: string; price: number | string; durationDays: number; planType?: "GYM" | "PT" };
@@ -42,7 +43,10 @@ const todayIst = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0,
  * current PT period ("attended X of Y days") and lets staff add a PT plan for the member.
  */
 export function MemberPtCard({ memberId }: { memberId: string }) {
-  const { data, mutate } = useSWR(`/api/pt-attendance?memberId=${encodeURIComponent(memberId)}`, fetcher);
+  const { data, error, isLoading, mutate } = useSWR(
+    `/api/pt-attendance?memberId=${encodeURIComponent(memberId)}`,
+    fetcher,
+  );
   const { data: ptPlans } = useSWR("/api/plans", plansFetcher);
   const { mutate: globalMutate } = useSWRConfig();
   const [adding, setAdding] = useState(false);
@@ -51,10 +55,13 @@ export function MemberPtCard({ memberId }: { memberId: string }) {
   const [method, setMethod] = useState("UPI");
   const [saving, setSaving] = useState(false);
 
+  // Until the PT request returns we do not know whether the member has a plan. Showing the empty
+  // state (and the Add button) in that window made staff think the plan was missing.
+  const loaded = data !== undefined;
   const items = data?.items ?? [];
   const current = items.find((i) => i.status !== "ENDED") ?? items[0];
-  const canAdd = (ptPlans?.length ?? 0) > 0;
-  if (!current && !canAdd) return null;
+  const canAdd = loaded && (ptPlans?.length ?? 0) > 0;
+  if (loaded && !current && !canAdd) return null;
 
   const percent = current && current.totalDays > 0 ? Math.min(100, (current.attendedDays / current.totalDays) * 100) : 0;
   const chosen = ptPlans?.find((p) => p.id === planId);
@@ -92,12 +99,30 @@ export function MemberPtCard({ memberId }: { memberId: string }) {
         )}
       </CardHeader>
       <CardContent className="space-y-3">
-        {current ? (
+        {!loaded ? (
+          error && !isLoading ? (
+            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+              <span>Could not load personal training.</span>
+              <Button size="sm" variant="ghost" onClick={() => mutate()}>
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2" aria-busy="true" aria-label="Loading personal training">
+              <div className="h-8 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-2 w-full animate-pulse rounded-full bg-muted" />
+              <div className="h-4 w-56 animate-pulse rounded bg-muted" />
+            </div>
+          )
+        ) : current ? (
           <>
             <div>
               <span className="text-3xl font-bold">{current.attendedDays}</span>
               <span className="text-muted-foreground"> of {current.totalDays} days attended</span>
             </div>
+            <p className="text-sm font-medium">
+              {current.remainingDays} {current.remainingDays === 1 ? "class" : "classes"} remaining
+            </p>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
             </div>

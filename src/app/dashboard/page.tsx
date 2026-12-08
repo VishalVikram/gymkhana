@@ -11,6 +11,7 @@ import { Users, TrendingUp, Calendar, AlertCircle, UserX, DollarSign, RefreshCw 
 import { CollectionDashboard } from "@/components/dashboard/collection-dashboard";
 import { CashflowWidgets } from "@/components/dashboard/cashflow-widgets";
 import { LeadsFollowUpPanel } from "@/components/leads/LeadsFollowUpPanel";
+import { GymVisitsPanel } from "@/components/dashboard/GymVisitsPanel";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { RefreshableRupee } from "@/components/dashboard/refreshable-rupee";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -477,6 +478,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      <GymVisitsPanel />
       <LeadsFollowUpPanel compact />
       {/* Collection Dashboard */}
       <CollectionDashboard />

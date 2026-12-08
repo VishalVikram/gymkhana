@@ -291,7 +291,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="overflow-x-hidden pb-2">
         {navGroups.map((group, idx) => (
           <React.Fragment key={group.label}>
             {idx > 0 && <SidebarSeparator className="my-2" />}

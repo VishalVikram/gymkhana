@@ -2062,3 +2062,23 @@ model PtEnrollment {
   @@index([gymId, memberId])
   @@index([gymId, endDate])
 }
+
+/// One row per member per day when their gym visit limit ends: the visit is closed, re-entry is
+/// blocked until the next IST day, and the workout card goes out. attendanceId (the first entry
+/// of the day) is unique, so the end is processed once even when several triggers race.
+model VisitLimitEvent {
+  id           String   @id @default(cuid())
+  gymId        String   @db.Uuid
+  memberId     String
+  attendanceId String   @unique
+  firstEntryAt DateTime
+  endedAt      DateTime
+  blockedUntil DateTime
+  /// PENDING while sending, then SENT, FAILED, NO_CARD or OFF (card sending turned off).
+  cardStatus   String   @default("PENDING")
+  cardError    String?
+  createdAt    DateTime @default(now())
+
+  @@index([gymId, createdAt])
+  @@index([memberId])
+}

@@ -13,6 +13,7 @@ import {
   istDayStart,
 } from "../access-window";
 import { getAccessWindowHours, getFirstEntryToday } from "../access-window-settings";
+import { processEndedVisitsSafe } from "../visit-limit";
 import type {
   IAttendanceQrService,
   IAttendanceService,
@@ -113,6 +114,16 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
         include: memberSelect,
       });
       return toAttendanceDTO(updated);
+    }
+
+    // Visit limit: staff entry follows the same rule as QR and the door. Backdated entries skip it.
+    if (!at) {
+      const windowHours = await getAccessWindowHours(gymId);
+      const firstEntryToday = await getFirstEntryToday(gymId, memberId);
+      if (firstEntryToday && !isInsideAccessWindow(firstEntryToday, new Date(), windowHours)) {
+        await processEndedVisitsSafe(gymId);
+        throw new Error(accessWindowEndedMessage(firstEntryToday, windowHours));
+      }
     }
 
     // One visit per day: once a member has checked out, they are not let in again until tomorrow.
@@ -332,6 +343,7 @@ export class AttendanceAdapter implements IAttendanceService, IAttendanceQrServi
     const windowHours = await getAccessWindowHours(gymId);
     const firstEntryToday = await getFirstEntryToday(gymId, memberId);
     if (firstEntryToday && !isInsideAccessWindow(firstEntryToday, new Date(), windowHours)) {
+      await processEndedVisitsSafe(gymId);
       throw new Error(accessWindowEndedMessage(firstEntryToday, windowHours));
     }
 

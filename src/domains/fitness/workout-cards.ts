@@ -7,6 +7,10 @@ import { MemberStatus, WorkoutCardFrequency, WorkoutCardPeriod } from "@prisma/c
 import { prisma } from "@/lib/prisma";
 import { todayIST } from "@/lib/date-only";
 import { getWhatsAppDirectMessaging } from "@/domains/communications/send-port";
+import { recordCommunicationEvent } from "@/domains/communications/communication-ledger";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("workout-cards");
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -232,6 +236,23 @@ export async function sendWorkoutCard(
       ? { lastSentAt: new Date(), lastSendError: null }
       : { lastSendError: (result.error ?? "Send failed").slice(0, 300) },
   });
+  // Every attempt goes to the WhatsApp send log, so "Last sent" on a card always has a log row
+  // behind it and failed attempts are visible too.
+  try {
+    await recordCommunicationEvent({
+      gymId,
+      memberId: card.memberId,
+      channel: "WHATSAPP",
+      templateId: "workout_card",
+      message: result.success
+        ? message
+        : `Workout card not sent: ${(result.error ?? "Send failed").slice(0, 200)}`,
+      status: result.success ? "SENT" : "FAILED",
+      provider: "whatsapp_api",
+    });
+  } catch (e) {
+    logger.error("Could not log workout card send", e as Error);
+  }
   return result.success ? { ok: true } : { ok: false, error: result.error ?? "Send failed" };
 }
 

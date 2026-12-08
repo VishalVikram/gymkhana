@@ -61,7 +61,11 @@ export default function SettingsPage() {
   const searchParams = useSearchParams();
   const activeTab = parseSettingsTab(searchParams.get("tab"));
   const assumeEmployeeView = useAssumeEmployeeView();
-  const [sessionConfig, setSessionConfig] = useState({ timeoutMinutes: 240 });
+  const [sessionConfig, setSessionConfig] = useState({
+    timeoutMinutes: 240,
+    visitLimitMinutes: 120,
+    sendCardOnVisitEnd: true,
+  });
   const [notifConfig, setNotifConfig] = useState({
     whatsappEnabled: true,
     renewalDaysBefore: 7,
@@ -170,7 +174,11 @@ export default function SettingsPage() {
       const res = await fetch("/api/settings/session");
       if (res.ok) {
         const data = await res.json();
-        setSessionConfig({ timeoutMinutes: data.timeoutMinutes ?? 240 });
+        setSessionConfig({
+          timeoutMinutes: data.timeoutMinutes ?? 240,
+          visitLimitMinutes: data.visitLimitMinutes ?? 120,
+          sendCardOnVisitEnd: data.sendCardOnVisitEnd ?? true,
+        });
       }
     } catch {
       // use defaults
@@ -319,7 +327,7 @@ export default function SettingsPage() {
         onValueChange={(tab) => router.replace(`/dashboard/settings?tab=${tab}`, { scroll: false })}
         className="space-y-4"
       >
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-7">
+        <TabsList className="flex w-full justify-start overflow-x-auto [&>*]:shrink-0">
           <TabsTrigger value="users">Users & RBAC</TabsTrigger>
           <TabsTrigger value="gym">Gym</TabsTrigger>
           <TabsTrigger value="session">Session</TabsTrigger>
@@ -445,7 +453,7 @@ export default function SettingsPage() {
                 <Shield className="h-5 w-5" />
                 Session & Security
               </CardTitle>
-              <CardDescription>Configure inactivity logout for non-admin users</CardDescription>
+              <CardDescription>Inactivity logout for staff, and the daily gym visit limit for members</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -461,6 +469,39 @@ export default function SettingsPage() {
                 />
                 <p className="text-xs text-muted-foreground mt-1">Non-admin users will be logged out after this many minutes of inactivity. Session timeout is not applicable to admins. Default: 240 (4 hours).</p>
               </div>
+              <div className="border-t pt-4 space-y-3">
+                <h4 className="font-medium">Gym visit limit</h4>
+                <div>
+                  <Label htmlFor="visitLimit">Visit limit after first entry (minutes)</Label>
+                  <Input
+                    id="visitLimit"
+                    type="number"
+                    min={0}
+                    max={1440}
+                    value={sessionConfig.visitLimitMinutes}
+                    onChange={(e) => {
+                      const n = parseInt(e.target.value, 10);
+                      setSessionConfig({ ...sessionConfig, visitLimitMinutes: Number.isNaN(n) ? 0 : n });
+                    }}
+                    className="mt-1 max-w-xs"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    The timer starts at a member&apos;s first check-in of the day (door, QR or staff entry). When it runs out,
+                    the visit closes and the member cannot enter again until tomorrow. Set 2 to test, 0 to turn it off. Default: 120.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckboxInput
+                    id="sendCardOnVisitEnd"
+                    checked={sessionConfig.sendCardOnVisitEnd}
+                    onChange={(e) => setSessionConfig({ ...sessionConfig, sendCardOnVisitEnd: e.target.checked })}
+                  />
+                  <Label htmlFor="sendCardOnVisitEnd">Send the member&apos;s workout card on WhatsApp when the visit limit ends</Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The dashboard&apos;s &quot;Gym visits today&quot; panel shows each visit, when its limit ends, the entry block and the card result.
+                </p>
+              </div>
               <Button onClick={saveSessionConfig} disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
                 Save
@@ -475,20 +516,23 @@ export default function SettingsPage() {
                     See the dashboard as staff — limited sidebar and mobile nav.
                   </p>
                   <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant={assumeEmployeeView ? "default" : "outline"}
-                      onClick={() => setAssumeEmployeeView(true, { router, navigate: true })}
-                    >
-                      Enter preview
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={!assumeEmployeeView ? "default" : "outline"}
-                      onClick={() => setAssumeEmployeeView(false, { router, navigate: true })}
-                    >
-                      Exit preview
-                    </Button>
+                    {assumeEmployeeView ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setAssumeEmployeeView(false, { router, navigate: true })}
+                      >
+                        Exit preview
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setAssumeEmployeeView(true, { router, navigate: true })}
+                      >
+                        Enter preview
+                      </Button>
+                    )}
                   </div>
                 </div>
               ) : null}
