@@ -6,6 +6,7 @@ import { ApiErrors, successResponse } from "@/lib/api-response";
 import { requirePermission, PermissionError } from "@/lib/permissions";
 import { getGymContext, GymContextError } from "@/domains/tenancy";
 import { getTodayVisits, processEndedVisits } from "@/domains/attendance/visit-limit";
+import { syncGymAccess } from "@/lib/biometric/service";
 
 const logger = createLogger("api-visit-limits");
 
@@ -27,7 +28,9 @@ export async function GET(request: NextRequest) {
     }
     const { gymId } = await getGymContext(request);
     try {
-      await processEndedVisits(gymId);
+      const { processed } = await processEndedVisits(gymId);
+      // Remove door access on every floor's device right away, not at the next periodic sync.
+      if (processed > 0) await syncGymAccess(gymId);
     } catch (e) {
       logger.error("processEndedVisits failed", e as Error);
     }
