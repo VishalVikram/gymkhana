@@ -136,12 +136,13 @@ export async function processEndedVisits(gymId: string, now: Date = new Date()):
   return { processed, cardsSent };
 }
 
-/** Same as processEndedVisits, but never throws. For use inside other request handlers. */
-export async function processEndedVisitsSafe(gymId: string, now: Date = new Date()): Promise<void> {
+/** Same as processEndedVisits, but never throws. Returns how many visits it ended (0 on error). */
+export async function processEndedVisitsSafe(gymId: string, now: Date = new Date()): Promise<number> {
   try {
-    await processEndedVisits(gymId, now);
+    return (await processEndedVisits(gymId, now)).processed;
   } catch (e) {
     logger.error("processEndedVisits failed", e as Error);
+    return 0;
   }
 }
 

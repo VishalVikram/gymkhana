@@ -65,9 +65,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
       return text(handshakeReply(device.serialNumber));
     }
     if (ep === "getrequest") {
-      if (!device.lastSyncAt || Date.now() - device.lastSyncAt.getTime() > SYNC_INTERVAL_MS) {
-        // End visits whose limit ran out (closes the visit, sends the workout card), then sync doors.
-        await processEndedVisitsSafe(device.gymId);
+      // A gym can have several doors (one per floor). They share one visit: the first scan at any
+      // door starts the window, and when it runs out every door must refuse the member. So on each
+      // poll, end any visit whose limit passed; if one did, remove access from all doors now
+      // instead of waiting for the next periodic sync.
+      const ended = await processEndedVisitsSafe(device.gymId);
+      if (ended > 0 || !device.lastSyncAt || Date.now() - device.lastSyncAt.getTime() > SYNC_INTERVAL_MS) {
         await syncGymAccess(device.gymId);
       }
       return text(formatCommands(await takeCommands(device.id)));
