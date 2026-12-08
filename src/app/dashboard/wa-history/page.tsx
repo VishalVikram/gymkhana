@@ -6,6 +6,12 @@ import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-heade
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+const TEMPLATE_LABEL: Record<string, string> = {
+  workout_card: "Workout card",
+  renewal_reminder: "Renewal reminder",
+  bill_receipt: "Bill",
+};
+
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
 export default function WaHistoryPage() {
@@ -28,15 +34,24 @@ export default function WaHistoryPage() {
             status: string;
             memberName: string;
             sentAt: string;
+            provider?: string | null;
+            templateId?: string | null;
             Member?: { name: string };
           }) => (
             <Card key={log.id}>
               <CardContent className="py-3 flex flex-wrap items-center gap-2 justify-between">
                 <div>
                   <p className="font-medium text-sm">{log.memberName ?? log.Member?.name}</p>
-                  <p className="text-xs text-muted-foreground">{formatDate(log.sentAt)} · {log.type}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDate(log.sentAt)} · {TEMPLATE_LABEL[log.templateId ?? ""] ?? log.type ?? "Message"}
+                    {log.provider === "manual" ? " · sent by hand" : ""}
+                  </p>
                 </div>
-                <Badge variant={log.status === "SENT" ? "default" : "secondary"}>{log.status}</Badge>
+                <Badge
+                  variant={log.status === "FAILED" ? "destructive" : log.status === "SENT" || log.status === "DELIVERED" || log.status === "READ" ? "default" : "secondary"}
+                >
+                  {log.status}
+                </Badge>
               </CardContent>
             </Card>
           ))}

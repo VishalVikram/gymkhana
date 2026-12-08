@@ -9,6 +9,13 @@ import { withRateLimit } from "@/lib/middleware/rate-limit";
 import { createLogger } from "@/lib/logger";
 import { gymKeyWhere } from "@/domains/platform/settings/service";
 import {
+  getAccessWindowMinutes,
+  getSendCardOnVisitEnd,
+  MAX_ACCESS_WINDOW_MINUTES,
+  setAccessWindowMinutes,
+  setSendCardOnVisitEnd,
+} from "@/domains/attendance/access-window-settings";
+import {
   readRequestedGymIdFromRequest,
   resolveGymIdForUser,
 } from "@/lib/gym-scope";
@@ -16,7 +23,12 @@ import {
 const logger = createLogger("api-settings");
 
 const mutatingBodySchema = z
-  .object({ timeoutMinutes: z.number().optional() })
+  .object({
+    timeoutMinutes: z.number().optional(),
+    /** Gym visit limit after first entry of the day, in minutes. 0 turns it off. */
+    visitLimitMinutes: z.number().int().min(0).max(MAX_ACCESS_WINDOW_MINUTES).optional(),
+    sendCardOnVisitEnd: z.boolean().optional(),
+  })
   .passthrough();
 
 const DEFAULT_TIMEOUT = "240";
@@ -26,7 +38,15 @@ const sessionKey = (gymId: string) => `session_timeout_minutes:${gymId}`;
 async function getSessionSettings(gymId: string) {
   const key = sessionKey(gymId);
   const row = await prisma.setting.findUnique({ where: gymKeyWhere(gymId, key) });
-  return { timeoutMinutes: parseInt(row?.value ?? DEFAULT_TIMEOUT, 10) };
+  const [visitLimitMinutes, sendCardOnVisitEnd] = await Promise.all([
+    getAccessWindowMinutes(gymId),
+    getSendCardOnVisitEnd(gymId),
+  ]);
+  return {
+    timeoutMinutes: parseInt(row?.value ?? DEFAULT_TIMEOUT, 10),
+    visitLimitMinutes,
+    sendCardOnVisitEnd,
+  };
 }
 
 /**
@@ -61,7 +81,7 @@ export async function GET(request: NextRequest) {
 
 /**
  * PUT /api/settings/session
- * Body: { timeoutMinutes?: number }
+ * Body: { timeoutMinutes?: number, visitLimitMinutes?: number, sendCardOnVisitEnd?: boolean }
  * Admin only. Session timeout is not applicable to admins.
  */
 export async function PUT(request: NextRequest) {
@@ -87,7 +107,17 @@ export async function PUT(request: NextRequest) {
 
     const parsedBody = await parseJsonBody(request, mutatingBodySchema);
     if (!parsedBody.ok) return parsedBody.response;
-    const body = parsedBody.data as { timeoutMinutes?: number };
+    const body = parsedBody.data as {
+      timeoutMinutes?: number;
+      visitLimitMinutes?: number;
+      sendCardOnVisitEnd?: boolean;
+    };
+    if (typeof body.visitLimitMinutes === "number") {
+      await setAccessWindowMinutes(gymId, body.visitLimitMinutes);
+    }
+    if (typeof body.sendCardOnVisitEnd === "boolean") {
+      await setSendCardOnVisitEnd(gymId, body.sendCardOnVisitEnd);
+    }
 
     if (typeof body.timeoutMinutes === "number" && body.timeoutMinutes >= 15) {
       const key = sessionKey(gymId);

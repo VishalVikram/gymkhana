@@ -28,6 +28,8 @@ export type PtSummary = {
   totalDays: number;
   /** Days with a check-in inside the period. */
   attendedDays: number;
+  /** PT classes still available: total days minus days attended. */
+  remainingDays: number;
   /** Days from today to the last day of the period, 0 once it ended. */
   daysLeft: number;
   lastVisit: string | null;
@@ -70,6 +72,8 @@ export function buildPtSummary(input: {
     const day = toDateOnlyIST(t).getTime();
     return day >= startDate.getTime() && day <= endDate.getTime();
   });
+  const totalDays = inclusiveDays(startDate, endDate);
+  const attendedDays = countVisitDays(checkIns, startDate, endDate);
   const last = inPeriod.reduce<Date | null>((a, t) => (!a || t > a ? t : a), null);
   return {
     id: input.id,
@@ -80,8 +84,9 @@ export function buildPtSummary(input: {
     startDate: startDate.toISOString().slice(0, 10),
     endDate: endDate.toISOString().slice(0, 10),
     status: ptStatus(startDate, endDate, today),
-    totalDays: inclusiveDays(startDate, endDate),
-    attendedDays: countVisitDays(checkIns, startDate, endDate),
+    totalDays,
+    attendedDays,
+    remainingDays: Math.max(0, totalDays - attendedDays),
     daysLeft: Math.max(0, Math.round((endDate.getTime() - today.getTime()) / DAY_MS)),
     lastVisit: last ? last.toISOString() : null,
   };

@@ -20,6 +20,7 @@ type PtItem = {
   status: "ACTIVE" | "UPCOMING" | "ENDED";
   totalDays: number;
   attendedDays: number;
+  remainingDays: number;
   daysLeft: number;
   lastVisit: string | null;
 };
@@ -72,6 +73,7 @@ export default function PtAttendancePage() {
                 <TableHead>Member</TableHead>
                 <TableHead>Plan</TableHead>
                 <TableHead>Days attended</TableHead>
+                <TableHead>Classes remaining</TableHead>
                 <TableHead>Days left</TableHead>
                 <TableHead>Last visit</TableHead>
               </TableRow>
@@ -79,14 +81,14 @@ export default function PtAttendancePage() {
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
+                  <TableCell colSpan={6} className="text-muted-foreground">
                     Loading…
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
+                  <TableCell colSpan={6} className="text-muted-foreground">
                     No PT members yet. Members appear here once they are on a PT plan.
                   </TableCell>
                 </TableRow>
@@ -123,6 +125,9 @@ export default function PtAttendancePage() {
                         }}
                       />
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-lg font-semibold">{i.remainingDays}</span>
                   </TableCell>
                   <TableCell>
                     {i.status === "ENDED" ? (

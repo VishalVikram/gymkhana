@@ -4,6 +4,7 @@
  * Devices are trusted by serial number, which must be registered in Settings → Biometric door.
  */
 import { NextRequest, NextResponse } from "next/server";
+import { processEndedVisitsSafe } from "@/domains/attendance/visit-limit";
 import { createLogger } from "@/lib/logger";
 import {
   formatCommands,
@@ -65,6 +66,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
     }
     if (ep === "getrequest") {
       if (!device.lastSyncAt || Date.now() - device.lastSyncAt.getTime() > SYNC_INTERVAL_MS) {
+        // End visits whose limit ran out (closes the visit, sends the workout card), then sync doors.
+        await processEndedVisitsSafe(device.gymId);
         await syncGymAccess(device.gymId);
       }
       return text(formatCommands(await takeCommands(device.id)));

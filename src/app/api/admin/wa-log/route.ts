@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
       gymId: e.gymId,
       memberId: e.memberId,
       message: e.message,
+      templateId: e.templateId,
       status: e.status,
       sentAt: e.createdAt,
       provider: e.provider,
