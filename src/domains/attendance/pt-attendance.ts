@@ -6,6 +6,7 @@
 import { PlanType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addDaysIST, toDateOnlyIST, todayIST } from "@/lib/date-only";
+import { ptEndDate } from "./pt-enrollments";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 330 * 60 * 1000;
@@ -120,7 +121,7 @@ export async function getPtAttendance(
     memberId: true,
     startDate: true,
     endDate: true,
-    Plan: { select: { name: true } },
+    Plan: { select: { name: true, durationDays: true } },
     Member: { select: { name: true, phone: true } },
   } as const;
 
@@ -133,7 +134,13 @@ export async function getPtAttendance(
       orderBy: { endDate: "asc" },
     }),
   ]);
-  const periods: PtPeriod[] = [...enrollments, ...legacy].map((m) => ({
+  // Every PT plan ends on the same date next month (4 Dec to 4 Jan). Older PT plans recorded as
+  // memberships were stored with plan days (4 Dec to 2 Jan); show them with the same rule so one
+  // plan never gives two members different lengths. The membership row itself is not changed.
+  const periods: PtPeriod[] = [
+    ...enrollments,
+    ...legacy.map((m) => ({ ...m, endDate: ptEndDate(m.startDate, m.Plan.durationDays) })),
+  ].map((m) => ({
     id: m.id,
     memberId: m.memberId,
     startDate: m.startDate,
